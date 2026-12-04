@@ -14,10 +14,9 @@ mode_holiday_morning:
           - { cover: cover.curtains_kitchen, position: 60 }
           - { cover: cover.curtains_hall, position: 35 }
           - { cover: cover.curtains_wcsuite, position: 25 }
-        # These two stop at the requested position by themselves
-        covers_that_stop_alone:
-          - cover.curtains_guestroom
-          - cover.curtains_suite
+          # These two usually stop at the position by themselves, but the suite has run to fully open once
+          - { cover: cover.curtains_guestroom, position: 25 }
+          - { cover: cover.curtains_suite, position: 25 }
         lights_to_turn_off:
           - light.zigbee_smartpowerplug_1 # Luz presença Marco
           - light.candeeiro_ambiente_2 # Candeeiro ambiente
@@ -30,14 +29,6 @@ mode_holiday_morning:
         entity_id: input_text.active_mode
       data:
         value: MORNING
-
-    - alias: "Open the covers that stop alone"
-      continue_on_error: true
-      action: cover.set_cover_position
-      target:
-        entity_id: "{{ covers_that_stop_alone }}"
-      data:
-        position: 25
 
     # script.turn_on does not wait, so all covers move at the same time
     - alias: "Open the other covers and stop them"

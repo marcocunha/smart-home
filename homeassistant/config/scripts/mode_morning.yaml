@@ -53,12 +53,19 @@ mode_morning:
       target:
         entity_id: "{{ covers_to_open | default([]) }}"
 
-    - alias: "Set cover position for partial open"
-      action: cover.set_cover_position
-      data:
-        position: "{{ desired_position_percentage }}"
-      target:
-        entity_id: "{{ curtains_to_open_partially | default([]) }}"
+    # These two usually stop at the position by themselves, but the suite has run to fully open once.
+    # script.turn_on does not wait, so they move at the same time.
+    - alias: "Set cover position for partial open and stop them"
+      repeat:
+        for_each: "{{ curtains_to_open_partially }}"
+        sequence:
+          - action: script.turn_on
+            target:
+              entity_id: script.open_cover_to_position
+            data:
+              variables:
+                cover: "{{ repeat.item }}"
+                position: "{{ desired_position_percentage }}"
 
     # Hall and wcsuite motors sometimes ignore the target and run to fully open, and every time
     # they were given a target below their current position they did. So they are only commanded

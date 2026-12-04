@@ -197,7 +197,8 @@ def assert_stopped_near_target(house):
         # A premature stop (on the echo) would leave it near 0; no stop at all would leave it at 100.
         assert target - 3 <= final <= target + 8, (entity, target, final)
     for entity in SELF_STOPPING:
-        assert house.position(entity) == 25, (entity, house.position(entity))
+        # The script's stop lands on the threshold report, a step before the motor's own stop at 25.
+        assert 22 <= house.position(entity) <= 25, (entity, house.position(entity))
 
 
 async def test_morning_stops_every_cover_near_its_target(hass, house):
