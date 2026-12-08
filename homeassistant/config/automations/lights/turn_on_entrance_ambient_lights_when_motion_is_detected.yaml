@@ -29,3 +29,8 @@ actions:
         data: {}
         target:
           entity_id: light.switch_tomada_poltrona
+      - action: light.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: light.plug_candeeiro_presenca_hall
