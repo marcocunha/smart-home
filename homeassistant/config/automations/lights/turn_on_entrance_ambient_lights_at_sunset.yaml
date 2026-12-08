@@ -1,0 +1,26 @@
+id: turn_on_entrance_ambient_lights_at_sunset
+alias: Turn on entrance ambient lights at sunset
+description: ""
+mode: single
+triggers:
+  - trigger: sun
+    event: sunset
+    offset: "-00:15:00"
+conditions:
+  - condition: state
+    entity_id: input_boolean.holiday_mode
+    state: "off"
+  - condition: not
+    alias: Active mode is not SLEEP
+    conditions:
+      - condition: state
+        entity_id: input_text.active_mode
+        state: SLEEP
+actions:
+  - alias: Turn on entrance ambient lights
+    action: light.turn_on
+    target:
+      entity_id:
+        - light.candeeiro_ambiente_2
+        - light.switch_tomada_poltrona
+        - light.plug_candeeiro_presenca_hall
