@@ -1,6 +1,6 @@
 id: notify_swimming_pool_daily_working_hours
 alias: Swimming pool daily working hours
-description: Send a message when the swimming pool pump ran below the daily minimum
+description: Send a message when the swimming pool pump ran below the daily minimum or its runtime sensor is unavailable
 variables:
   notification_title: Bomba da Piscina
   persistent_notification: false
@@ -8,17 +8,27 @@ triggers:
   - trigger: time
     at: "21:30:00"
 conditions:
-  - condition: numeric_state
-    entity_id: sensor.swimming_pool_pump_on_today
-    below: input_number.swimming_pool_minimum_duration_h
+  - condition: or
+    conditions:
+      - condition: state
+        entity_id: sensor.swimming_pool_pump_on_today
+        state:
+          - unavailable
+          - unknown
+      - condition: numeric_state
+        entity_id: sensor.swimming_pool_pump_on_today
+        below: input_number.swimming_pool_minimum_duration_h
 actions:
-  - alias: Notify swimming pool pump worked below daily minimum
+  - alias: Notify swimming pool pump below daily minimum or sensor unavailable
     action: notify.ha_mobile_apps
     data:
       title: "{{ notification_title }}"
       message: >-
-        A bomba hoje trabalhou apenas {{ states('sensor.swimming_pool_pump_on_today') | float }}h
-        (mínimo: {{ states('input_number.swimming_pool_minimum_duration_h') | int }}h).
+        {%- if has_value('sensor.swimming_pool_pump_on_today') -%}
+          A bomba hoje trabalhou apenas {{ states('sensor.swimming_pool_pump_on_today') | float }}h (mínimo: {{ states('input_number.swimming_pool_minimum_duration_h') | int }}h).
+        {%- else -%}
+          Não foi possível determinar quantas horas a bomba da piscina trabalhou hoje. Verifica no dashboard do HA.
+        {%- endif -%}
       data:
         tag: "{{ notification_title }}"
         persistent: "{{ persistent_notification }}"
