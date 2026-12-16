@@ -8,3 +8,19 @@ timer:
   swimming_pool_pump:
     name: Swimming Pool Pump Timer
     icon: mdi:water-pump
+  camera_alert_cooldown_frente:
+    name: Camera alert cooldown - Frente
+    duration: "00:03:00"
+    icon: mdi:cctv
+  camera_alert_cooldown_garagem:
+    name: Camera alert cooldown - Garagem
+    duration: "00:03:00"
+    icon: mdi:cctv
+  camera_alert_cooldown_piscina:
+    name: Camera alert cooldown - Piscina
+    duration: "00:03:00"
+    icon: mdi:cctv
+  camera_alert_cooldown_traseiras:
+    name: Camera alert cooldown - Traseiras
+    duration: "00:03:00"
+    icon: mdi:cctv

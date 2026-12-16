@@ -1,0 +1,87 @@
+id: camera_person_detected_alert
+alias: Camera person detected alert
+mode: queued
+max: 10
+max_exceeded: silent
+triggers:
+  - trigger: mqtt
+    topic: frigate/events
+variables:
+  event_type: "{{ trigger.payload_json.get('type', '') }}"
+  before: "{{ trigger.payload_json.get('before') or {} }}"
+  after: "{{ trigger.payload_json.get('after') or {} }}"
+  event_id: "{{ after.get('id', '') }}"
+  camera: "{{ after.get('camera', '') }}"
+  entered_zones: "{{ after.get('entered_zones') or [] }}"
+  cooldown_timer: "timer.camera_alert_cooldown_{{ camera }}"
+  camera_names:
+    frente: Frente
+    garagem: Garagem
+    piscina: Piscina
+    traseiras: Traseiras
+  camera_entities:
+    frente: camera.dvr_camera_frente_main
+    garagem: camera.dvr_camera_garagem_main_2
+    piscina: camera.dvr_camera_piscina_main_2
+    traseiras: camera.dvr_camera_traseiras_main_2
+  camera_entity: "{{ camera_entities.get(camera, 'camera.' ~ camera) }}"
+  zone_names:
+    quintal_frente: Quintal frente
+    entrada: Entrada
+    zona_piscina: Piscina
+    zona_traseiras: Traseiras
+conditions:
+  - condition: or
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.anyone_home
+        state: "off"
+      - condition: state
+        entity_id: alarm_control_panel.casa
+        state: armed_away
+  - condition: template
+    value_template: >-
+      {{
+        event_type in ['new', 'update']
+        and event_id != ''
+        and after.get('label') == 'person'
+        and not (after.get('false_positive') or false)
+        and entered_zones | length > 0
+        and (after.get('has_snapshot') or false)
+        and (
+          event_type == 'new'
+          or (before.get('entered_zones') or []) | length == 0
+          or not (before.get('has_snapshot') or false)
+        )
+      }}
+  - condition: template
+    value_template: "{{ not is_state(cooldown_timer, 'active') }}"
+actions:
+  - alias: Start per-camera cooldown
+    if:
+      - condition: template
+        value_template: "{{ states(cooldown_timer) != 'unknown' }}"
+    then:
+      - action: timer.start
+        target:
+          entity_id: "{{ cooldown_timer }}"
+  - alias: Send notification with Frigate snapshot
+    action: notify.ha_mobile_apps
+    data:
+      title: "Pessoa detetada - {{ camera_names.get(camera, camera | capitalize) }}"
+      message: >-
+        {% set labels = namespace(items=[]) %}
+        {% for z in entered_zones %}
+          {% set labels.items = labels.items + [zone_names.get(z, z | replace('_', ' ') | capitalize)] %}
+        {% endfor %}
+        Detetada em {{ labels.items | join(', ') }}
+      data:
+        tag: "frigate_{{ camera }}"
+        image: "/api/frigate/notifications/{{ event_id }}/snapshot.jpg"
+        clickAction: "entityId:{{ camera_entity }}"
+        ttl: 0
+        priority: high
+        actions:
+          - action: URI
+            title: Ver câmara
+            uri: "entityId:{{ camera_entity }}"
