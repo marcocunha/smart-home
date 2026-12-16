@@ -19,6 +19,12 @@ variables:
     garagem: Garagem
     piscina: Piscina
     traseiras: Traseiras
+  camera_entities:
+    frente: camera.dvr_camera_frente_main
+    garagem: camera.dvr_camera_garagem_main_2
+    piscina: camera.dvr_camera_piscina_main_2
+    traseiras: camera.dvr_camera_traseiras_main_2
+  camera_entity: "{{ camera_entities.get(camera, 'camera.' ~ camera) }}"
   zone_names:
     quintal_frente: Quintal frente
     entrada: Entrada
@@ -72,9 +78,10 @@ actions:
       data:
         tag: "frigate_{{ camera }}"
         image: "/api/frigate/notifications/{{ event_id }}/snapshot.jpg"
+        clickAction: "entityId:{{ camera_entity }}"
         ttl: 0
         priority: high
         actions:
           - action: URI
-            title: Open Camera
-            uri: app://com.mm.android.DMSS
+            title: Ver câmara
+            uri: "entityId:{{ camera_entity }}"
