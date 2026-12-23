@@ -5,29 +5,29 @@ description: >-
   stored in input_datetime helpers so they survive restarts and Wi-Fi blips. Hard-capped at hard_max_amps.
 mode: single
 variables:
-  min_amps: 6
-  hard_max_amps: 16
-  max_start_grid_power_w: 4200
-  max_step_up_grid_power_w: 5800
-  solar_min_off_s: 600
-  overload_min_off_s: 240
-  min_on_s: 900
-  adjust_down_cooldown_s: 60
-  adjust_up_cooldown_s: 120
-  current_settle_delay_s: 2
-  default_voltage_v: 230
-  min_voltage_v: 200
-  max_voltage_v: 255
-  charger_status_entity: sensor.ev_charger_status
-  charge_current_entity: number.ev_charger_charge_current
-  target_current_entity: sensor.ev_charger_target_current
-  charging_mode_entity: input_select.ev_charging_mode
-  charge_button_entity: button.ev_charger_charge
-  stop_button_entity: button.ev_charger_stop
-  grid_power_entity: sensor.contador_consumo_channel_1_power
-  grid_voltage_entity: sensor.contador_consumo_channel_1_voltage
-  last_switched_entity: input_datetime.ev_charger_last_switched
-  last_adjusted_entity: input_datetime.ev_charger_last_adjusted
+  min_amps: 6  # EV minimum allowed charging current (A)
+  hard_max_amps: 16  # current breaker ceiling (A)
+  max_start_grid_power_w: 4200  # block start above this import to leave 6 A headroom
+  max_step_up_grid_power_w: 5800  # block step-up if projected import hits this limit
+  solar_min_off_s: 600  # min pause before restarting in Solar mode (s)
+  overload_min_off_s: 240  # min pause before restarting in other modes (s)
+  min_on_s: 900  # min charging duration before auto-stop (s)
+  adjust_down_cooldown_s: 60  # min interval between amp decreases (s)
+  adjust_up_cooldown_s: 120  # min interval between amp increases (s)
+  current_settle_delay_s: 2  # wait after setting amps before pressing start (s)
+  default_voltage_v: 230  # fallback voltage if sensor unavailable
+  min_voltage_v: 200  # lower sanity clamp for grid voltage
+  max_voltage_v: 255  # upper sanity clamp for grid voltage
+  charger_status_entity: sensor.ev_charger_status  # tuya_local charger status
+  charge_current_entity: number.ev_charger_charge_current  # tuya_local setpoint (DP 150)
+  target_current_entity: sensor.ev_charger_target_current  # template target current (0 or 6..16 A)
+  charging_mode_entity: input_select.ev_charging_mode  # selected mode (Desligado/Solar/Solar + Mínimo/Máximo)
+  charge_button_entity: button.ev_charger_charge  # tuya_local start button (DP 140 true)
+  stop_button_entity: button.ev_charger_stop  # tuya_local stop button (DP 140 false)
+  grid_power_entity: sensor.contador_consumo_channel_1_power  # Shelly EM net active power (+ import)
+  grid_voltage_entity: sensor.contador_consumo_channel_1_voltage  # Shelly EM grid voltage
+  last_switched_entity: input_datetime.ev_charger_last_switched  # timestamp of last start/stop
+  last_adjusted_entity: input_datetime.ev_charger_last_adjusted  # timestamp of last amp change
 triggers:
   - trigger: state
     entity_id: input_select.ev_charging_mode

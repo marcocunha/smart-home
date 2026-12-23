@@ -8,8 +8,8 @@ template:
         state_class: measurement
         availability: "{{ states('sensor.contador_consumo_channel_1_power') | float(none) is not none }}"
         state: >
-          {% set default_pf = 0.95 %}
-          {% set min_pf = 0.7 %}
+          {% set default_pf = 0.95 %} {# fallback power factor if sensor unavailable #}
+          {% set min_pf = 0.7 %} {# lower PF clamp to avoid unrealistic VA spikes #}
           {% set power = states('sensor.contador_consumo_channel_1_power') | float(0) %}
           {% set pf = [states('sensor.contador_consumo_channel_1_power_factor') | float(default_pf) | abs, min_pf] | max %}
           {{ (power / pf) | round(0) | int if power > 0 else 0 }}
@@ -22,9 +22,9 @@ template:
         availability: "{{ has_value('sensor.ev_charger_status') }}"
         # Firmware 2.6.0 reports 0 in DP 102 metrics; estimate AC draw from setpoint * grid voltage.
         state: >
-          {% set default_voltage_v = 230 %}
-          {% set min_voltage_v = 200 %}
-          {% set max_voltage_v = 255 %}
+          {% set default_voltage_v = 230 %} {# fallback voltage if sensor unavailable #}
+          {% set min_voltage_v = 200 %} {# lower sanity clamp for grid voltage #}
+          {% set max_voltage_v = 255 %} {# upper sanity clamp for grid voltage #}
           {% if is_state('sensor.ev_charger_status', 'charging') %}
             {% set cur = states('number.ev_charger_charge_current') | float(0) %}
             {% set v = [[states('sensor.contador_consumo_channel_1_voltage') | float(default_voltage_v), min_voltage_v] | max, max_voltage_v] | min %}
@@ -40,12 +40,12 @@ template:
         icon: mdi:water-boiler
         # Prioritise the tank near bath windows; widen the window when EV SoC is already >= ev_low_soc_pct.
         state: >
-          {% set summer_months = [6, 7, 8, 9] %}
-          {% set target_margin_c = 5 %}
-          {% set imminent_bath_h = 2.5 %}
-          {% set wanted_bath_h = 3.0 %}
-          {% set pre_bath_over_soc_h = 4.0 %}
-          {% set ev_low_soc_pct = 40 %}
+          {% set summer_months = [6, 7, 8, 9] %} {# months using summer hot water target #}
+          {% set target_margin_c = 5 %} {# degrees above comfort temp for full target #}
+          {% set imminent_bath_h = 2.5 %} {# always yield to tank within this window (h) #}
+          {% set wanted_bath_h = 3.0 %} {# yield if resistance is already wanted within this window (h) #}
+          {% set pre_bath_over_soc_h = 4.0 %} {# wider pre-bath window when EV SoC >= ev_low_soc_pct (h) #}
+          {% set ev_low_soc_pct = 40 %} {# EV SoC threshold below which EV keeps priority (%) #}
           {% if is_state('input_select.hot_water_override', 'Desligada')
                 or is_state('input_boolean.holiday_mode', 'on')
                 or states('sensor.hot_water_temperature') | float(none) is none %}
@@ -83,17 +83,17 @@ template:
         # Returns 0 to stop/stay stopped, or min_amps..min(ev_max_current, hard_max_amps) A.
         # Firmware 2.6.0 leaves DP 102 power at 0, so live headroom uses Shelly EM + DP 150 setpoint.
         state: >
-          {% set min_amps = 6 %}
-          {% set hard_max_amps = 16 %}
-          {% set grid_headroom_ceiling_w = 5900 %}
-          {% set hw_reserve_w = 2000 %}
-          {% set solar_start_export_w = 1500 %}
-          {% set solar_stop_import_w = 400 %}
-          {% set deadband_w = 180 %}
-          {% set step_up_margin_w = 100 %}
-          {% set default_voltage_v = 230 %}
-          {% set min_voltage_v = 200 %}
-          {% set max_voltage_v = 255 %}
+          {% set min_amps = 6 %} {# EV minimum allowed charging current (A) #}
+          {% set hard_max_amps = 16 %} {# current breaker ceiling (A) #}
+          {% set grid_headroom_ceiling_w = 5900 %} {# active power cap for 6.9 kVA headroom (W) #}
+          {% set hw_reserve_w = 2000 %} {# export reserved when yielding to hot water (W) #}
+          {% set solar_start_export_w = 1500 %} {# avg export needed to start in Solar mode (W) #}
+          {% set solar_stop_import_w = 400 %} {# avg import at 6 A before stopping Solar mode (W) #}
+          {% set deadband_w = 180 %} {# ignore net power swings within +-deadband (W) #}
+          {% set step_up_margin_w = 100 %} {# extra export buffer before stepping up 1 A (W) #}
+          {% set default_voltage_v = 230 %} {# fallback voltage if sensor unavailable #}
+          {% set min_voltage_v = 200 %} {# lower sanity clamp for grid voltage #}
+          {% set max_voltage_v = 255 %} {# upper sanity clamp for grid voltage #}
           {% set status = states('sensor.ev_charger_status') %}
           {% set mode = states('input_select.ev_charging_mode') %}
           {% if status not in ['plugged_in', 'charging', 'waiting', 'paused']

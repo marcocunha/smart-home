@@ -5,23 +5,23 @@ description: >-
   Steps down immediately above overload_power_w or overload_apparent_va; stops if below min_amps.
 mode: single
 trigger_variables:
-  overload_power_w: 6000
-  overload_apparent_va: 6300
-  grid_power_entity: sensor.contador_consumo_channel_1_power
-  grid_apparent_entity: sensor.grid_apparent_power
+  overload_power_w: 6000  # active power threshold before shedding (6.9 kVA headroom)
+  overload_apparent_va: 6300  # apparent power threshold before shedding (low PF guard)
+  grid_power_entity: sensor.contador_consumo_channel_1_power  # Shelly EM net active power (+ import)
+  grid_apparent_entity: sensor.grid_apparent_power  # calculated net apparent power (VA)
 variables:
-  target_after_shed_w: 5600
-  min_amps: 6
-  hard_max_amps: 16
-  default_voltage_v: 230
-  min_voltage_v: 200
-  max_voltage_v: 255
-  charger_status_entity: sensor.ev_charger_status
-  charge_current_entity: number.ev_charger_charge_current
-  stop_button_entity: button.ev_charger_stop
-  grid_voltage_entity: sensor.contador_consumo_channel_1_voltage
-  last_adjusted_entity: input_datetime.ev_charger_last_adjusted
-  last_switched_entity: input_datetime.ev_charger_last_switched
+  target_after_shed_w: 5600  # target active power after shedding a step
+  min_amps: 6  # EV minimum allowed charging current (A)
+  hard_max_amps: 16  # current breaker ceiling (A)
+  default_voltage_v: 230  # fallback voltage if sensor unavailable
+  min_voltage_v: 200  # lower sanity clamp for grid voltage
+  max_voltage_v: 255  # upper sanity clamp for grid voltage
+  charger_status_entity: sensor.ev_charger_status  # tuya_local charger status
+  charge_current_entity: number.ev_charger_charge_current  # tuya_local setpoint (DP 150)
+  stop_button_entity: button.ev_charger_stop  # tuya_local stop button (DP 140 false)
+  grid_voltage_entity: sensor.contador_consumo_channel_1_voltage  # Shelly EM grid voltage
+  last_adjusted_entity: input_datetime.ev_charger_last_adjusted  # timestamp of last amp change
+  last_switched_entity: input_datetime.ev_charger_last_switched  # timestamp of last start/stop
 triggers:
   - trigger: template
     value_template: >-

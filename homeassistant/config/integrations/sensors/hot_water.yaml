@@ -31,8 +31,8 @@ template:
             {% endif %}
             {% set grid_start = temp - 0.6 * hours < comfort and hours <= 1.25 * (target - temp) / 6 %}
             {% set grid_keep = running and temp < target and hours <= 1.5 * (target - temp) / 6 + 0.5 %}
-            {% set ev_low_soc_pct = 40 %}
-            {% set ev_imminent_bath_h = 2.5 %}
+            {% set ev_low_soc_pct = 40 %} {# EV SoC below which EV keeps solar surplus priority (%) #}
+            {% set ev_imminent_bath_h = 2.5 %} {# hours before bath when hot water takes back priority (h) #}
             {% set ev_low_priority = states('sensor.ev_charger_status') in ['plugged_in', 'charging', 'waiting', 'paused']
                                      and states('input_select.ev_charging_mode') in ['Solar', 'Solar + Mínimo']
                                      and states('sensor.volvo_c40_battery') | float(100) < ev_low_soc_pct
