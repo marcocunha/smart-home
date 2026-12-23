@@ -650,7 +650,7 @@ views:
               columns: 6
           - type: tile
             entity: sensor.ev_charger_target_current
-            name: Corrente alvo
+            name: Corrente desejada
             grid_options:
               columns: 6
           - type: tile
@@ -676,7 +676,7 @@ views:
             heading: Últimas 24 horas
             icon: mdi:chart-line
           - type: custom:mini-graph-card
-            name: Corrente atual e alvo (24 h)
+            name: Corrente atual e desejada (24 h)
             hours_to_show: 24
             points_per_hour: 4
             height: 150
@@ -697,7 +697,7 @@ views:
                 name: Atual
                 color: "#10B981"
               - entity: sensor.ev_charger_target_current
-                name: Alvo
+                name: Desejada
                 color: "#38BDF8"
           - type: custom:mini-graph-card
             name: Bateria Volvo e rede (24 h)
