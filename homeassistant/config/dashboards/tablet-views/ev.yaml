@@ -17,62 +17,89 @@ cards:
                 entity: sensor.volvo_c40_charging_connection_status
                 show_state: true
                 show_icon: true
+          - type: tile
+            entity: sensor.volvo_c40_battery
+            name: Bateria
+            color: green
+            features:
+              - type: bar-gauge
+                min: 0
+                max: 100
           - type: grid
             columns: 2
             square: false
             cards:
-              - type: tile
-                entity: sensor.volvo_c40_battery
-                name: Bateria
-                color: green
-                features:
-                  - type: bar-gauge
-                    min: 0
-                    max: 100
               - type: tile
                 entity: sensor.volvo_c40_distance_to_empty_battery
                 name: Autonomia
                 color: green
-          - type: tile
-            entity: lock.volvo_c40_lock
-            name: Portas
-            features:
-              - type: lock-commands
+              - type: tile
+                entity: sensor.volvo_c40_trip_manual_average_energy_consumption
+                name: Consumo
           - type: grid
             columns: 2
-            square: false
-            cards:
-              - type: custom:mushroom-template-card
-                primary: Iniciar clima
-                icon: mdi:fan
-                icon_color: blue
-                tap_action:
-                  action: perform-action
-                  perform_action: button.press
-                  target:
-                    entity_id: button.volvo_c40_start_climatization
-              - type: custom:mushroom-template-card
-                primary: Parar clima
-                icon: mdi:fan-off
-                icon_color: grey
-                tap_action:
-                  action: perform-action
-                  perform_action: button.press
-                  target:
-                    entity_id: button.volvo_c40_stop_climatization
-          - type: grid
-            columns: 3
             square: false
             cards:
               - type: tile
                 entity: sensor.volvo_c40_odometer
                 name: Odómetro
               - type: tile
-                entity: sensor.volvo_c40_trip_manual_average_energy_consumption
-                name: Consumo
-              - type: tile
                 entity: sensor.volvo_c40_charging_limit
                 name: Limite carro
+          - type: tile
+            entity: lock.volvo_c40_lock
+            name: Portas
+            features:
+              - type: lock-commands
+          - type: custom:bubble-card
+            card_type: button
+            button_type: name
+            name: Climatização
+            icon: mdi:fan
+            tap_action:
+              action: none
+            button_action:
+              tap_action:
+                action: none
+            sub_button:
+              - name: Iniciar
+                icon: mdi:play
+                show_name: true
+                show_icon: true
+                show_background: true
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.volvo_c40_start_climatization
+              - name: Parar
+                icon: mdi:stop
+                show_name: true
+                show_icon: true
+                show_background: true
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.volvo_c40_stop_climatization
+            styles: |
+              .bubble-button-card-container {
+                background: var(--ha-card-background, #151B23);
+                border: 1px solid var(--ha-card-border-color, #252E3B);
+                border-radius: var(--ha-card-border-radius, 16px);
+              }
+              .bubble-main-icon-container {
+                background: rgba(56, 189, 248, 0.14);
+                color: #38BDF8;
+              }
+              .bubble-sub-button-1 {
+                background: rgba(16, 185, 129, 0.16);
+                color: #34D399;
+              }
+              .bubble-sub-button-2 {
+                background: rgba(244, 63, 94, 0.14);
+                color: #FB7185;
+              }
           - type: tile
             entity: sensor.volvo_c40_estimated_charging_time
             name: Tempo restante
@@ -214,20 +241,12 @@ cards:
                       border-color: rgba(16, 185, 129, 0.45);
                       {% endif %}
                     }
-          - type: grid
-            columns: 2
-            square: false
-            cards:
-              - type: tile
-                entity: number.ev_charger_charge_current
-                name: Corrente definida
-                features:
-                  - type: numeric-input
-                    style: buttons
-              - type: tile
-                entity: sensor.volvo_c40_charging_power
-                name: Potência real (Volvo)
-                color: green
+          - type: tile
+            entity: number.ev_charger_charge_current
+            name: Corrente definida
+            features:
+              - type: numeric-input
+                style: buttons
           - type: grid
             columns: 2
             square: false
@@ -251,7 +270,18 @@ cards:
                   target:
                     entity_id: button.ev_charger_stop
           - type: grid
-            columns: 3
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: sensor.volvo_c40_charging_power
+                name: Potência Volvo
+                color: green
+              - type: tile
+                entity: sensor.ev_charger_target_current
+                name: Corrente desejada
+          - type: grid
+            columns: 2
             square: false
             cards:
               - type: tile
@@ -261,11 +291,8 @@ cards:
               - type: tile
                 entity: sensor.contador_consumo_channel_1_power
                 name: Rede
-              - type: tile
-                entity: sensor.ev_charger_target_current
-                name: Corrente alvo
           - type: custom:mini-graph-card
-            name: Corrente definida e alvo (24 h)
+            name: Corrente definida e desejada (24 h)
             hours_to_show: 24
             points_per_hour: 4
             height: 110
@@ -284,5 +311,5 @@ cards:
                 name: Definida
                 color: "#10B981"
               - entity: sensor.ev_charger_target_current
-                name: Alvo
+                name: Desejada
                 color: "#38BDF8"
