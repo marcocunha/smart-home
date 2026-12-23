@@ -1,0 +1,177 @@
+template:
+  - sensor:
+      - name: Grid apparent power
+        default_entity_id: sensor.grid_apparent_power
+        unique_id: grid_apparent_power
+        unit_of_measurement: "VA"
+        device_class: apparent_power
+        state_class: measurement
+        availability: "{{ states('sensor.contador_consumo_channel_1_power') | float(none) is not none }}"
+        state: >
+          {% set default_pf = 0.95 %} {# fallback power factor if sensor unavailable #}
+          {% set min_pf = 0.7 %} {# lower PF clamp to avoid unrealistic VA spikes #}
+          {% set power = states('sensor.contador_consumo_channel_1_power') | float(0) %}
+          {% set pf = [states('sensor.contador_consumo_channel_1_power_factor') | float(default_pf) | abs, min_pf] | max %}
+          {{ (power / pf) | round(0) | int if power > 0 else 0 }}
+      - name: EV charger real status
+        default_entity_id: sensor.ev_charger_real_status
+        unique_id: ev_charger_real_status
+        icon: mdi:ev-station
+        availability: "{{ has_value('number.ev_charger_operating_state') }}"
+        # DP 109 (sensor.ev_charger_status) stays stuck on WORKING on fw 2.6.0;
+        # derive real state from DP 101 (x_work_state) with Volvo disconnected/done safeguard.
+        state: >
+          {% set idle_min = 100 %} {# DP 101 lower bound for idle/standby #}
+          {% set idle_max = 199 %} {# DP 101 upper bound for idle/standby #}
+          {% set connected_min = 200 %} {# DP 101 lower bound for plugged in / waiting #}
+          {% set connected_max = 299 %} {# DP 101 upper bound for plugged in / waiting #}
+          {% set charging_min = 300 %} {# DP 101 lower bound for active charging #}
+          {% set charging_max = 399 %} {# DP 101 upper bound for active charging #}
+          {% set code = states('number.ev_charger_operating_state') | int(0) %}
+          {% if is_state('sensor.volvo_c40_charging_connection_status', 'disconnected') %}
+            idle
+          {% elif is_state('sensor.volvo_c40_charging_status', 'done') %}
+            charged
+          {% elif charging_min <= code <= charging_max %}
+            charging
+          {% elif connected_min <= code <= connected_max %}
+            plugged_in
+          {% elif idle_min <= code <= idle_max %}
+            idle
+          {% elif code >= 400 %}
+            fault
+          {% else %}
+            unknown
+          {% endif %}
+      - name: EV charger power
+        default_entity_id: sensor.ev_charger_power
+        unique_id: ev_charger_power
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        availability: "{{ has_value('sensor.ev_charger_real_status') }}"
+        # Firmware 2.6.0 reports 0 in DP 102 metrics; estimate AC draw from setpoint * grid voltage.
+        state: >
+          {% set default_voltage_v = 230 %} {# fallback voltage if sensor unavailable #}
+          {% set min_voltage_v = 200 %} {# lower sanity clamp for grid voltage #}
+          {% set max_voltage_v = 255 %} {# upper sanity clamp for grid voltage #}
+          {% if is_state('sensor.ev_charger_real_status', 'charging') %}
+            {% set cur = states('number.ev_charger_charge_current') | float(0) %}
+            {% set v = [[states('sensor.contador_consumo_channel_1_voltage') | float(default_voltage_v), min_voltage_v] | max, max_voltage_v] | min %}
+            {{ (cur * v) | round(0) | int }}
+          {% else %}
+            0
+          {% endif %}
+
+  - binary_sensor:
+      - name: EV yield to hot water
+        default_entity_id: binary_sensor.ev_yield_to_hot_water
+        unique_id: ev_yield_to_hot_water
+        icon: mdi:water-boiler
+        # Prioritise the tank near bath windows; widen the window when EV SoC is already >= ev_low_soc_pct.
+        state: >
+          {% set summer_months = [6, 7, 8, 9] %} {# months using summer hot water target #}
+          {% set target_margin_c = 5 %} {# degrees above comfort temp for full target #}
+          {% set imminent_bath_h = 2.5 %} {# always yield to tank within this window (h) #}
+          {% set wanted_bath_h = 3.0 %} {# yield if resistance is already wanted within this window (h) #}
+          {% set pre_bath_over_soc_h = 4.0 %} {# wider pre-bath window when EV SoC >= ev_low_soc_pct (h) #}
+          {% set ev_low_soc_pct = 40 %} {# EV SoC threshold below which EV keeps priority (%) #}
+          {% if is_state('input_select.hot_water_override', 'Desligada')
+                or is_state('input_boolean.holiday_mode', 'on')
+                or states('sensor.hot_water_temperature') | float(none) is none %}
+            false
+          {% else %}
+            {% set temp = states('sensor.hot_water_temperature') | float %}
+            {% set summer = now().month in summer_months %}
+            {% set comfort = (states('input_number.desired_hot_water_temperature_summer') if summer
+                              else states('input_number.desired_hot_water_temperature_winter')) | float(50 if summer else 55) %}
+            {% set target = comfort + target_margin_c %}
+            {% if is_state('schedule.hotwater_schedule', 'on') %}
+              {% set hours = 0 %}
+            {% else %}
+              {% set next_event = state_attr('schedule.hotwater_schedule', 'next_event') %}
+              {% set hours = ((as_timestamp(next_event) - as_timestamp(now())) / 3600) if next_event else 999 %}
+            {% endif %}
+            {% set soc = states('sensor.volvo_c40_battery') | float(100) %}
+            {% set imminent = is_state('schedule.hotwater_schedule', 'on')
+                              or hours <= imminent_bath_h
+                              or (is_state('binary_sensor.hot_water_resistance_wanted', 'on') and hours <= wanted_bath_h) %}
+            {% set pre_bath_over_40 = soc >= ev_low_soc_pct and hours <= pre_bath_over_soc_h %}
+            {{ temp < target and (imminent or pre_bath_over_40) }}
+          {% endif %}
+
+  - sensor:
+      - name: EV charger target current
+        default_entity_id: sensor.ev_charger_target_current
+        unique_id: ev_charger_target_current
+        unit_of_measurement: "A"
+        device_class: current
+        state_class: measurement
+        availability: >
+          {{ has_value('sensor.ev_charger_real_status')
+             and has_value('sensor.contador_consumo_channel_1_power') }}
+        # Returns 0 to stop/stay stopped, or min_amps..hard_max_amps A.
+        # Firmware 2.6.0 leaves DP 102 power at 0, so live headroom uses Shelly EM + DP 150 setpoint.
+        state: >
+          {% set min_amps = 6 %} {# EV minimum allowed charging current (A) #}
+          {% set hard_max_amps = 16 %} {# current breaker ceiling (A) #}
+          {% set grid_headroom_ceiling_w = 5900 %} {# active power cap for 6.9 kVA headroom (W) #}
+          {% set hw_reserve_w = 2000 %} {# export reserved when yielding to hot water (W) #}
+          {% set solar_start_export_w = 1500 %} {# avg export needed to start in Solar mode (W) #}
+          {% set solar_stop_import_w = 400 %} {# avg import at 6 A before stopping Solar mode (W) #}
+          {% set deadband_w = 180 %} {# ignore net power swings within +-deadband (W) #}
+          {% set step_up_margin_w = 100 %} {# extra export buffer before stepping up 1 A (W) #}
+          {% set default_voltage_v = 230 %} {# fallback voltage if sensor unavailable #}
+          {% set min_voltage_v = 200 %} {# lower sanity clamp for grid voltage #}
+          {% set max_voltage_v = 255 %} {# upper sanity clamp for grid voltage #}
+          {% set status = states('sensor.ev_charger_real_status') %}
+          {% set mode = states('input_select.ev_charging_mode') %}
+          {% if status not in ['plugged_in', 'charging']
+                or is_state('sensor.volvo_c40_charging_status', 'done')
+                or mode == 'Desligado' %}
+            0
+          {% else %}
+            {% set v = [[states('sensor.contador_consumo_channel_1_voltage') | float(default_voltage_v), min_voltage_v] | max, max_voltage_v] | min %}
+            {% set charging = status == 'charging' %}
+            {% set cur = (states('number.ev_charger_charge_current') | int(0)) if charging else 0 %}
+            {% set net_now = states('sensor.contador_consumo_channel_1_power') | float(0) %}
+            {% set net_avg = states('sensor.grid_power_mean_over_last_3_minutes') | float(net_now) %}
+            {% set hw_reserve = hw_reserve_w if (is_state('binary_sensor.ev_yield_to_hot_water', 'on')
+                                                 and not is_state('switch.resistencia_termoacumulador_switch_0', 'on')) else 0 %}
+            {% set eff_net = net_avg + hw_reserve %}
+            {% set grid_safe_max = [hard_max_amps, (cur + (((grid_headroom_ceiling_w - net_now) / v) // 1)) | int] | min %}
+            {% if mode == 'Máximo' %}
+              {{ 0 if grid_safe_max < min_amps else [hard_max_amps, grid_safe_max] | min }}
+            {% elif mode == 'Solar + Mínimo' %}
+              {% if eff_net < -deadband_w %}
+                {% set raw = cur + (((-eff_net - step_up_margin_w) / v) // 1) | int %}
+              {% elif eff_net > deadband_w %}
+                {% set raw = cur + (((-eff_net) / v) // 1) | int %}
+              {% else %}
+                {% set raw = cur if charging else min_amps %}
+              {% endif %}
+              {% set clamped = [[raw, min_amps] | max, hard_max_amps] | min %}
+              {{ 0 if grid_safe_max < min_amps else [clamped, grid_safe_max] | min }}
+            {% else %}
+              {% if not charging %}
+                {% if eff_net <= -solar_start_export_w and grid_safe_max >= min_amps %}
+                  {% set raw = [min_amps, (((-eff_net - step_up_margin_w) / v) // 1) | int] | max %}
+                  {{ [raw, grid_safe_max] | min }}
+                {% else %}
+                  0
+                {% endif %}
+              {% else %}
+                {% if grid_safe_max < min_amps or (cur <= min_amps and eff_net > solar_stop_import_w) %}
+                  0
+                {% elif eff_net < -deadband_w %}
+                  {% set raw = cur + (((-eff_net - step_up_margin_w) / v) // 1) | int %}
+                  {{ [[raw, min_amps] | max, grid_safe_max] | min }}
+                {% elif eff_net > deadband_w %}
+                  {% set raw = cur + (((-eff_net) / v) // 1) | int %}
+                  {{ [[raw, min_amps] | max, grid_safe_max] | min }}
+                {% else %}
+                  {{ [[cur, min_amps] | max, grid_safe_max] | min }}
+                {% endif %}
+              {% endif %}
+            {% endif %}
+          {% endif %}

@@ -29,7 +29,8 @@ def _binary_sensor():
 
 
 def wanted(*, now, override="Auto", temp=55.0, switch="off", schedule="off", next_event=None, net=200.0,
-           winter=55.0, summer=50.0, surplus_max=60.0, holiday="off"):
+           winter=55.0, summer=50.0, surplus_max=60.0, holiday="off",
+           ev_status="idle", ev_mode="Solar", ev_soc=50.0):
     states = {
         "input_select.hot_water_override": override,
         "input_boolean.holiday_mode": holiday,
@@ -40,6 +41,9 @@ def wanted(*, now, override="Auto", temp=55.0, switch="off", schedule="off", nex
         "input_number.desired_hot_water_temperature_winter": str(winter),
         "input_number.desired_hot_water_temperature_summer": str(summer),
         "input_number.hot_water_surplus_max_temp": str(surplus_max),
+        "sensor.ev_charger_real_status": ev_status,
+        "input_select.ev_charging_mode": ev_mode,
+        "sensor.volvo_c40_battery": str(ev_soc),
     }
     env = Environment()
     env.globals.update(
@@ -122,6 +126,22 @@ def test_unavailable_temperature():
     assert wanted(now=at(11, 9, 5), temp=None, next_event=at(11, 9, 7)) is None
     assert wanted(now=at(11, 9, 5), temp=None, override="Ligada", next_event=at(11, 9, 7)) is True
     assert wanted(now=at(11, 9, 5), temp=None, override="Desligada", next_event=at(11, 9, 7)) is False
+
+
+def test_ev_low_battery_surplus_priority():
+    bath = at(11, 9, 19, 30)
+    # Outside bath window, EV < 40% gets solar surplus priority over hot water
+    assert wanted(now=at(11, 9, 12), temp=50, net=-2000, next_event=bath, ev_status="charging", ev_soc=35) is False
+    # Above 40%, hot water can use solar surplus
+    assert wanted(now=at(11, 9, 12), temp=50, net=-2000, next_event=bath, ev_status="charging", ev_soc=45) is True
+    # Near bath window (<= 2.5 h), hot water takes back surplus priority even when EV < 40%
+    assert wanted(now=at(11, 9, 17, 30), temp=50, net=-2000, next_event=bath, ev_status="charging", ev_soc=35) is True
+    # Schedule-based bath heating (grid_start) is never blocked by EV < 40%
+    assert wanted(now=at(11, 9, 7, 30), temp=50, schedule="on", next_event=at(11, 9, 9),
+                  net=200, ev_status="charging", ev_soc=20) is True
+    # If EV is in Desligado mode, hot water uses surplus freely
+    assert wanted(now=at(11, 9, 12), temp=50, net=-2000, next_event=bath,
+                  ev_status="plugged_in", ev_mode="Desligado", ev_soc=20) is True
 
 
 def test_trajectory_single_cycle():

@@ -1,0 +1,7 @@
+sensor:
+  - platform: statistics
+    name: "Grid power mean over last 3 minutes"
+    entity_id: sensor.contador_consumo_channel_1_power
+    state_characteristic: mean
+    max_age:
+      minutes: 3

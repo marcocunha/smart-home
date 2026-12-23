@@ -1,0 +1,128 @@
+id: control_ev_charger
+alias: Control EV charger
+description: >-
+  Applies sensor.ev_charger_target_current to the dé EV Charger via tuya_local with anti-cycling cooldowns
+  stored in input_datetime helpers so they survive restarts and Wi-Fi blips. Hard-capped at hard_max_amps.
+mode: single
+variables:
+  min_amps: 6  # EV minimum allowed charging current (A)
+  hard_max_amps: 16  # current breaker ceiling (A)
+  max_start_grid_power_w: 4200  # block start above this import to leave 6 A headroom
+  max_step_up_grid_power_w: 5800  # block step-up if projected import hits this limit
+  solar_min_off_s: 600  # min pause before restarting in Solar mode (s)
+  overload_min_off_s: 240  # min pause before restarting in other modes (s)
+  min_on_s: 900  # min charging duration before auto-stop (s)
+  adjust_down_cooldown_s: 60  # min interval between amp decreases (s)
+  adjust_up_cooldown_s: 120  # min interval between amp increases (s)
+  current_settle_delay_s: 2  # wait after setting amps before pressing start (s)
+  default_voltage_v: 230  # fallback voltage if sensor unavailable
+  min_voltage_v: 200  # lower sanity clamp for grid voltage
+  max_voltage_v: 255  # upper sanity clamp for grid voltage
+  charger_status_entity: sensor.ev_charger_real_status  # real state from DP 101 + Volvo guard
+  charge_current_entity: number.ev_charger_charge_current  # tuya_local setpoint (DP 150)
+  target_current_entity: sensor.ev_charger_target_current  # template target current (0 or 6..16 A)
+  charging_mode_entity: input_select.ev_charging_mode  # selected mode (Desligado/Solar/Solar + Mínimo/Máximo)
+  charge_button_entity: button.ev_charger_charge  # tuya_local start button (DP 140 true)
+  stop_button_entity: button.ev_charger_stop  # tuya_local stop button (DP 140 false)
+  grid_power_entity: sensor.contador_consumo_channel_1_power  # Shelly EM net active power (+ import)
+  grid_voltage_entity: sensor.contador_consumo_channel_1_voltage  # Shelly EM grid voltage
+  last_switched_entity: input_datetime.ev_charger_last_switched  # timestamp of last start/stop
+  last_adjusted_entity: input_datetime.ev_charger_last_adjusted  # timestamp of last amp change
+triggers:
+  - trigger: state
+    entity_id: input_select.ev_charging_mode
+    id: mode_change
+  - trigger: state
+    entity_id: sensor.ev_charger_real_status
+    to:
+      - plugged_in
+      - charging
+    id: status_change
+  - trigger: time_pattern
+    minutes: /1
+    id: tick
+conditions:
+  - condition: template
+    value_template: >-
+      {{ states(charger_status_entity) in ['plugged_in', 'charging']
+         and has_value(target_current_entity)
+         and has_value(charge_current_entity) }}
+actions:
+  - variables:
+      manual: "{{ trigger.id == 'mode_change' }}"
+      target: "{{ [states(target_current_entity) | int(0), hard_max_amps] | min }}"
+      charging: "{{ is_state(charger_status_entity, 'charging') }}"
+      cur: "{{ states(charge_current_entity) | int(0) }}"
+      mode: "{{ states(charging_mode_entity) }}"
+      net_now: "{{ states(grid_power_entity) | float(0) }}"
+      v: "{{ [[states(grid_voltage_entity) | float(default_voltage_v), min_voltage_v] | max, max_voltage_v] | min }}"
+      secs_since_switch: "{{ now().timestamp() - as_timestamp(states(last_switched_entity), 0) }}"
+      secs_since_adjust: "{{ now().timestamp() - as_timestamp(states(last_adjusted_entity), 0) }}"
+  - choose:
+      - alias: "Start charging"
+        conditions:
+          - condition: template
+            value_template: >-
+              {{ target >= min_amps and not charging and net_now < max_start_grid_power_w
+                 and (manual or (mode == 'Solar' and secs_since_switch >= solar_min_off_s)
+                      or (mode != 'Solar' and secs_since_switch >= overload_min_off_s)) }}
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ cur != target }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: "{{ charge_current_entity }}"
+                data:
+                  value: "{{ target }}"
+              - delay:
+                  seconds: "{{ current_settle_delay_s }}"
+          - action: button.press
+            target:
+              entity_id: "{{ charge_button_entity }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: "{{ last_switched_entity }}"
+            data:
+              timestamp: "{{ now().timestamp() }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: "{{ last_adjusted_entity }}"
+            data:
+              timestamp: "{{ now().timestamp() }}"
+      - alias: "Stop charging"
+        conditions:
+          - condition: template
+            value_template: >-
+              {{ target == 0 and charging
+                 and (manual or mode == 'Desligado' or secs_since_switch >= min_on_s) }}
+        sequence:
+          - action: button.press
+            target:
+              entity_id: "{{ stop_button_entity }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: "{{ last_switched_entity }}"
+            data:
+              timestamp: "{{ now().timestamp() }}"
+      - alias: "Adjust current while charging"
+        conditions:
+          - condition: template
+            value_template: >-
+              {{ target >= min_amps and charging and target != cur
+                 and (manual or cur > hard_max_amps
+                      or (target < cur and secs_since_adjust >= adjust_down_cooldown_s)
+                      or (target > cur and secs_since_adjust >= adjust_up_cooldown_s
+                          and net_now + (target - cur) * v < max_step_up_grid_power_w)) }}
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: "{{ charge_current_entity }}"
+            data:
+              value: "{{ target }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: "{{ last_adjusted_entity }}"
+            data:
+              timestamp: "{{ now().timestamp() }}"

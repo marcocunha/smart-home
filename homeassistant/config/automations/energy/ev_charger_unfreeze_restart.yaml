@@ -1,0 +1,37 @@
+id: ev_charger_unfreeze_restart
+alias: EV charger unfreeze restart
+description: >-
+  Silently restarts the dé EV Charger when DP 101 freezes in charging state (300..399) while
+  the Volvo reports disconnected for over 10 minutes. Rate-limited to at most once per hour.
+mode: single
+trigger_variables:
+  charging_state_min: 300  # DP 101 lower bound for charging state
+  charging_state_max: 399  # DP 101 upper bound for charging state
+  operating_state_entity: number.ev_charger_operating_state  # tuya_local DP 101 real work state
+  volvo_connection_entity: sensor.volvo_c40_charging_connection_status  # Volvo cable connection status
+  volvo_power_entity: sensor.volvo_c40_charging_power  # Volvo reported charging power (W)
+variables:
+  min_restart_interval_s: 3600  # at most 1 automatic restart per hour (s)
+  restart_button_entity: button.ev_charger_restart  # tuya_local restart button (DP 142)
+triggers:
+  - trigger: template
+    value_template: >-
+      {% set code = states(operating_state_entity) | int(0) %}
+      {{ charging_state_min <= code <= charging_state_max
+         and is_state(volvo_connection_entity, 'disconnected')
+         and states(volvo_power_entity) | float(0) == 0 }}
+    for: "00:10:00"
+conditions:
+  - condition: template
+    value_template: >-
+      {% set code = states(operating_state_entity) | int(0) %}
+      {{ charging_state_min <= code <= charging_state_max
+         and is_state(volvo_connection_entity, 'disconnected')
+         and states(volvo_power_entity) | float(0) == 0 }}
+  - condition: template
+    value_template: >-
+      {{ now().timestamp() - as_timestamp(this.attributes.last_triggered, 0) >= min_restart_interval_s }}
+actions:
+  - action: button.press
+    target:
+      entity_id: "{{ restart_button_entity }}"
