@@ -11,6 +11,22 @@ template:
           {% set power = states('sensor.contador_consumo_channel_1_power') | float(0) %}
           {% set pf = [states('sensor.contador_consumo_channel_1_power_factor') | float(0.95) | abs, 0.7] | max %}
           {{ (power / pf) | round(0) | int if power > 0 else 0 }}
+      - name: EV charger power
+        default_entity_id: sensor.ev_charger_power
+        unique_id: ev_charger_power
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        availability: "{{ has_value('sensor.ev_charger_status') }}"
+        # Firmware 2.6.0 reports 0 in DP 102 metrics; estimate AC draw from setpoint * grid voltage.
+        state: >
+          {% if is_state('sensor.ev_charger_status', 'charging') %}
+            {% set cur = states('number.ev_charger_charge_current') | float(0) %}
+            {% set v = [[states('sensor.contador_consumo_channel_1_voltage') | float(230), 200] | max, 255] | min %}
+            {{ (cur * v) | round(0) | int }}
+          {% else %}
+            0
+          {% endif %}
 
   - binary_sensor:
       - name: EV yield to hot water

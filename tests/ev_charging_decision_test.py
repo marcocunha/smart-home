@@ -89,6 +89,16 @@ def apparent_power(power, pf=0.95):
     return int(_env(states, at(12, 23, 12)).from_string(sensor["state"]).render().strip())
 
 
+def ev_power(status="charging", cur=13, voltage=235.0):
+    states = {
+        "sensor.ev_charger_status": status,
+        "number.ev_charger_charge_current": str(cur),
+        "sensor.contador_consumo_channel_1_voltage": str(voltage),
+    }
+    sensor = _find("sensor", "ev_charger_power")
+    return int(_env(states, at(12, 23, 12)).from_string(sensor["state"]).render().strip())
+
+
 def test_disconnected_and_off():
     assert target(mode="Desligado", status="charging", net_now=-3000) == 0
     assert target(mode="Máximo", status="idle") == 0
@@ -155,6 +165,13 @@ def test_apparent_power():
     assert apparent_power(5700, -0.95) == 6000
     assert apparent_power(-1500, -0.95) == 0
     assert apparent_power(3500, 0.5) == 5000
+
+
+def test_ev_charger_power():
+    assert ev_power(status="charging", cur=13, voltage=235.0) == 3055
+    assert ev_power(status="plugged_in", cur=13, voltage=235.0) == 0
+    assert ev_power(status="idle", cur=13, voltage=235.0) == 0
+    assert ev_power(status="paused", cur=13, voltage=235.0) == 0
 
 
 if __name__ == "__main__":
