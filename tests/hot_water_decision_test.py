@@ -41,7 +41,7 @@ def wanted(*, now, override="Auto", temp=55.0, switch="off", schedule="off", nex
         "input_number.desired_hot_water_temperature_winter": str(winter),
         "input_number.desired_hot_water_temperature_summer": str(summer),
         "input_number.hot_water_surplus_max_temp": str(surplus_max),
-        "sensor.ev_charger_status": ev_status,
+        "sensor.ev_charger_real_status": ev_status,
         "input_select.ev_charging_mode": ev_mode,
         "sensor.volvo_c40_battery": str(ev_soc),
     }

@@ -13,19 +13,49 @@ template:
           {% set power = states('sensor.contador_consumo_channel_1_power') | float(0) %}
           {% set pf = [states('sensor.contador_consumo_channel_1_power_factor') | float(default_pf) | abs, min_pf] | max %}
           {{ (power / pf) | round(0) | int if power > 0 else 0 }}
+      - name: EV charger real status
+        default_entity_id: sensor.ev_charger_real_status
+        unique_id: ev_charger_real_status
+        icon: mdi:ev-station
+        availability: "{{ has_value('number.ev_charger_operating_state') }}"
+        # DP 109 (sensor.ev_charger_status) stays stuck on WORKING on fw 2.6.0;
+        # derive real state from DP 101 (x_work_state) with Volvo disconnected/done safeguard.
+        state: >
+          {% set idle_min = 100 %} {# DP 101 lower bound for idle/standby #}
+          {% set idle_max = 199 %} {# DP 101 upper bound for idle/standby #}
+          {% set connected_min = 200 %} {# DP 101 lower bound for plugged in / waiting #}
+          {% set connected_max = 299 %} {# DP 101 upper bound for plugged in / waiting #}
+          {% set charging_min = 300 %} {# DP 101 lower bound for active charging #}
+          {% set charging_max = 399 %} {# DP 101 upper bound for active charging #}
+          {% set code = states('number.ev_charger_operating_state') | int(0) %}
+          {% if is_state('sensor.volvo_c40_charging_connection_status', 'disconnected') %}
+            idle
+          {% elif is_state('sensor.volvo_c40_charging_status', 'done') %}
+            charged
+          {% elif charging_min <= code <= charging_max %}
+            charging
+          {% elif connected_min <= code <= connected_max %}
+            plugged_in
+          {% elif idle_min <= code <= idle_max %}
+            idle
+          {% elif code >= 400 %}
+            fault
+          {% else %}
+            unknown
+          {% endif %}
       - name: EV charger power
         default_entity_id: sensor.ev_charger_power
         unique_id: ev_charger_power
         unit_of_measurement: "W"
         device_class: power
         state_class: measurement
-        availability: "{{ has_value('sensor.ev_charger_status') }}"
+        availability: "{{ has_value('sensor.ev_charger_real_status') }}"
         # Firmware 2.6.0 reports 0 in DP 102 metrics; estimate AC draw from setpoint * grid voltage.
         state: >
           {% set default_voltage_v = 230 %} {# fallback voltage if sensor unavailable #}
           {% set min_voltage_v = 200 %} {# lower sanity clamp for grid voltage #}
           {% set max_voltage_v = 255 %} {# upper sanity clamp for grid voltage #}
-          {% if is_state('sensor.ev_charger_status', 'charging') %}
+          {% if is_state('sensor.ev_charger_real_status', 'charging') %}
             {% set cur = states('number.ev_charger_charge_current') | float(0) %}
             {% set v = [[states('sensor.contador_consumo_channel_1_voltage') | float(default_voltage_v), min_voltage_v] | max, max_voltage_v] | min %}
             {{ (cur * v) | round(0) | int }}
@@ -78,7 +108,7 @@ template:
         device_class: current
         state_class: measurement
         availability: >
-          {{ has_value('sensor.ev_charger_status')
+          {{ has_value('sensor.ev_charger_real_status')
              and has_value('sensor.contador_consumo_channel_1_power') }}
         # Returns 0 to stop/stay stopped, or min_amps..min(ev_max_current, hard_max_amps) A.
         # Firmware 2.6.0 leaves DP 102 power at 0, so live headroom uses Shelly EM + DP 150 setpoint.
@@ -94,9 +124,9 @@ template:
           {% set default_voltage_v = 230 %} {# fallback voltage if sensor unavailable #}
           {% set min_voltage_v = 200 %} {# lower sanity clamp for grid voltage #}
           {% set max_voltage_v = 255 %} {# upper sanity clamp for grid voltage #}
-          {% set status = states('sensor.ev_charger_status') %}
+          {% set status = states('sensor.ev_charger_real_status') %}
           {% set mode = states('input_select.ev_charging_mode') %}
-          {% if status not in ['plugged_in', 'charging', 'waiting', 'paused']
+          {% if status not in ['plugged_in', 'charging']
                 or is_state('sensor.volvo_c40_charging_status', 'done')
                 or mode == 'Desligado' %}
             0

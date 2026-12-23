@@ -84,7 +84,7 @@ views:
           - type: heading
             heading: Carregador EV - estado
           - type: tile
-            entity: sensor.ev_charger_status
+            entity: sensor.ev_charger_real_status
             name: Estado do carregador
           - type: tile
             entity: number.ev_charger_charge_current

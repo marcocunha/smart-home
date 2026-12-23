@@ -18,7 +18,7 @@ variables:
   default_voltage_v: 230  # fallback voltage if sensor unavailable
   min_voltage_v: 200  # lower sanity clamp for grid voltage
   max_voltage_v: 255  # upper sanity clamp for grid voltage
-  charger_status_entity: sensor.ev_charger_status  # tuya_local charger status
+  charger_status_entity: sensor.ev_charger_real_status  # real state from DP 101 + Volvo guard
   charge_current_entity: number.ev_charger_charge_current  # tuya_local setpoint (DP 150)
   target_current_entity: sensor.ev_charger_target_current  # template target current (0 or 6..16 A)
   charging_mode_entity: input_select.ev_charging_mode  # selected mode (Desligado/Solar/Solar + Mínimo/Máximo)
@@ -36,10 +36,9 @@ triggers:
     entity_id: input_number.ev_max_current
     id: max_change
   - trigger: state
-    entity_id: sensor.ev_charger_status
+    entity_id: sensor.ev_charger_real_status
     to:
       - plugged_in
-      - paused
       - charging
     id: status_change
   - trigger: time_pattern
@@ -48,7 +47,7 @@ triggers:
 conditions:
   - condition: template
     value_template: >-
-      {{ states(charger_status_entity) in ['plugged_in', 'charging', 'waiting', 'paused']
+      {{ states(charger_status_entity) in ['plugged_in', 'charging']
          and has_value(target_current_entity)
          and has_value(charge_current_entity) }}
 actions:

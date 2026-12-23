@@ -62,7 +62,7 @@ def target(*, mode="Solar", status="plugged_in", volvo_status="idle", cur=10, ma
     if net_avg is None:
         net_avg = net_now
     states = {
-        "sensor.ev_charger_status": status,
+        "sensor.ev_charger_real_status": status,
         "sensor.volvo_c40_charging_status": volvo_status,
         "input_select.ev_charging_mode": mode,
         "input_number.ev_max_current": str(max_current),
@@ -91,7 +91,7 @@ def apparent_power(power, pf=0.95):
 
 def ev_power(status="charging", cur=13, voltage=235.0):
     states = {
-        "sensor.ev_charger_status": status,
+        "sensor.ev_charger_real_status": status,
         "number.ev_charger_charge_current": str(cur),
         "sensor.contador_consumo_channel_1_voltage": str(voltage),
     }
@@ -172,6 +172,29 @@ def test_ev_charger_power():
     assert ev_power(status="plugged_in", cur=13, voltage=235.0) == 0
     assert ev_power(status="idle", cur=13, voltage=235.0) == 0
     assert ev_power(status="paused", cur=13, voltage=235.0) == 0
+
+
+def real_status(code=101, volvo_conn="connected", volvo_status="idle"):
+    states = {
+        "number.ev_charger_operating_state": str(code),
+        "sensor.volvo_c40_charging_connection_status": volvo_conn,
+        "sensor.volvo_c40_charging_status": volvo_status,
+    }
+    sensor = _find("sensor", "ev_charger_real_status")
+    return _env(states, at(12, 23, 12)).from_string(sensor["state"]).render().strip()
+
+
+def test_real_status_dp101_and_volvo_guard():
+    assert real_status(code=101, volvo_conn="connected", volvo_status="idle") == "idle"
+    assert real_status(code=200, volvo_conn="connected", volvo_status="idle") == "plugged_in"
+    assert real_status(code=300, volvo_conn="connected", volvo_status="charging") == "charging"
+    assert real_status(code=400, volvo_conn="connected", volvo_status="error") == "fault"
+    # Frozen DP 101 at 300 while Volvo is explicitly disconnected
+    assert real_status(code=300, volvo_conn="disconnected", volvo_status="idle") == "idle"
+    # Volvo reports done -> charged
+    assert real_status(code=300, volvo_conn="connected", volvo_status="done") == "charged"
+    # Volvo cloud unavailable -> trust local DP 101
+    assert real_status(code=300, volvo_conn="unavailable", volvo_status="unavailable") == "charging"
 
 
 if __name__ == "__main__":

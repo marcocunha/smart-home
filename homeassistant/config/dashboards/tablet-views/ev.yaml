@@ -258,7 +258,7 @@ cards:
             allow_wrap: true
             info_entities:
               - id: blaa07u
-                entity: sensor.ev_charger_status
+                entity: sensor.ev_charger_real_status
                 name: Charger state
                 icon: mdi:ev-station
                 show_icon: true
@@ -320,7 +320,7 @@ cards:
           - type: horizontal-stack
             cards:
               - type: tile
-                entity: sensor.ev_charger_status
+                entity: sensor.ev_charger_real_status
                 name: Estado
               - type: tile
                 entity: number.ev_charger_charge_current

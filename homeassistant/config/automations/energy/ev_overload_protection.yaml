@@ -16,7 +16,7 @@ variables:
   default_voltage_v: 230  # fallback voltage if sensor unavailable
   min_voltage_v: 200  # lower sanity clamp for grid voltage
   max_voltage_v: 255  # upper sanity clamp for grid voltage
-  charger_status_entity: sensor.ev_charger_status  # tuya_local charger status
+  charger_status_entity: sensor.ev_charger_real_status  # real state from DP 101 + Volvo guard
   charge_current_entity: number.ev_charger_charge_current  # tuya_local setpoint (DP 150)
   stop_button_entity: button.ev_charger_stop  # tuya_local stop button (DP 140 false)
   grid_voltage_entity: sensor.contador_consumo_channel_1_voltage  # Shelly EM grid voltage
