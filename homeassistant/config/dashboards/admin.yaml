@@ -79,3 +79,112 @@ views:
               - entity: sensor.hot_water_temperature
               - entity: switch.resistencia_termoacumulador_switch_0
               - entity: input_select.hot_water_override
+      - type: grid
+        cards:
+          - type: heading
+            heading: Carregador EV - estado
+          - type: tile
+            entity: sensor.ev_charger_status
+            name: Estado do carregador
+          - type: tile
+            entity: number.ev_charger_charge_current
+            name: Corrente atual
+          - type: tile
+            entity: sensor.ev_charger_target_current
+            name: Corrente alvo
+          - type: tile
+            entity: sensor.volvo_c40_battery
+            name: Bateria Volvo C40
+          - type: tile
+            entity: binary_sensor.ev_yield_to_hot_water
+            name: Prioridade ao termoacumulador
+      - type: grid
+        cards:
+          - type: heading
+            heading: Carregador EV - modo
+          - type: tile
+            entity: input_select.ev_charging_mode
+            name: Modo atual
+          - type: button
+            name: Desligado
+            icon: mdi:ev-plug-type2
+            tap_action:
+              action: perform-action
+              perform_action: input_select.select_option
+              target:
+                entity_id: input_select.ev_charging_mode
+              data:
+                option: Desligado
+          - type: button
+            name: Solar
+            icon: mdi:solar-power
+            tap_action:
+              action: perform-action
+              perform_action: input_select.select_option
+              target:
+                entity_id: input_select.ev_charging_mode
+              data:
+                option: Solar
+          - type: button
+            name: Solar + Mínimo
+            icon: mdi:solar-power-variant
+            tap_action:
+              action: perform-action
+              perform_action: input_select.select_option
+              target:
+                entity_id: input_select.ev_charging_mode
+              data:
+                option: Solar + Mínimo
+          - type: button
+            name: Máximo
+            icon: mdi:lightning-bolt
+            tap_action:
+              action: perform-action
+              perform_action: input_select.select_option
+              target:
+                entity_id: input_select.ev_charging_mode
+              data:
+                option: Máximo
+          - type: tile
+            entity: input_number.ev_max_current
+            name: Corrente máxima
+            features:
+              - type: numeric-input
+                style: buttons
+      - type: grid
+        cards:
+          - type: heading
+            heading: Carregador EV - controlo e rede
+          - type: button
+            name: Iniciar carga
+            icon: mdi:ev-station
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.ev_charger_charge
+          - type: button
+            name: Parar carga
+            icon: mdi:stop
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.ev_charger_stop
+          - type: tile
+            entity: sensor.grid_power_mean_over_last_3_minutes
+            name: Rede (média 3 min)
+          - type: tile
+            entity: sensor.grid_apparent_power
+            name: Potência aparente
+      - type: grid
+        column_span: 3
+        cards:
+          - type: history-graph
+            title: Carregador EV - últimas 24 horas
+            hours_to_show: 24
+            entities:
+              - entity: number.ev_charger_charge_current
+              - entity: sensor.ev_charger_target_current
+              - entity: sensor.volvo_c40_battery
+              - entity: sensor.contador_consumo_channel_1_power

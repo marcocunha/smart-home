@@ -1,0 +1,60 @@
+id: ev_overload_protection
+alias: EV charger overload protection
+description: >-
+  Fast load shedding to keep the 6.9 kVA (30 A) single-phase supply from tripping.
+  Steps down immediately above 6000 W active or 6300 VA apparent power; stops if below 6 A.
+mode: single
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.contador_consumo_channel_1_power
+    above: 6000
+    for: "00:00:08"
+  - trigger: numeric_state
+    entity_id: sensor.grid_apparent_power
+    above: 6300
+    for: "00:00:08"
+  - trigger: time_pattern
+    seconds: /15
+conditions:
+  - condition: state
+    entity_id: sensor.ev_charger_status
+    state: charging
+  - condition: or
+    conditions:
+      - condition: numeric_state
+        entity_id: sensor.contador_consumo_channel_1_power
+        above: 6000
+      - condition: numeric_state
+        entity_id: sensor.grid_apparent_power
+        above: 6300
+actions:
+  - variables:
+      net_now: "{{ states('sensor.contador_consumo_channel_1_power') | float(0) }}"
+      v: "{{ [[states('sensor.contador_consumo_channel_1_voltage') | float(230), 200] | max, 255] | min }}"
+      cur: "{{ states('number.ev_charger_charge_current') | int(6) }}"
+      excess_amps: "{{ [((net_now - 5600) / v) | round(0, 'ceil') | int, 1] | max }}"
+      new_amps: "{{ cur - excess_amps }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ new_amps >= 6 }}"
+        sequence:
+          - action: number.set_value
+            target:
+              entity_id: number.ev_charger_charge_current
+            data:
+              value: "{{ [new_amps, 16] | min }}"
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.ev_charger_last_adjusted
+            data:
+              timestamp: "{{ now().timestamp() }}"
+    default:
+      - action: button.press
+        target:
+          entity_id: button.ev_charger_stop
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.ev_charger_last_switched
+        data:
+          timestamp: "{{ now().timestamp() }}"

@@ -62,3 +62,12 @@ input_number:
     step: 0.01
     mode: box
     unit_of_measurement: "EUR/kWh"
+  ev_max_current:
+    name: EV max charging current
+    initial: 16
+    min: 6
+    max: 16
+    step: 1
+    mode: slider
+    unit_of_measurement: "A"
+    icon: mdi:current-ac

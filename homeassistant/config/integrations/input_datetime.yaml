@@ -24,3 +24,13 @@ input_datetime:
     has_date: true
     has_time: true
     icon: mdi:home-export-outline
+  ev_charger_last_switched:
+    name: EV charger last switched
+    has_date: true
+    has_time: true
+    icon: mdi:ev-station
+  ev_charger_last_adjusted:
+    name: EV charger last adjusted
+    has_date: true
+    has_time: true
+    icon: mdi:current-ac

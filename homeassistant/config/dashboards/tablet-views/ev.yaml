@@ -104,8 +104,6 @@ cards:
         icon_grid_entities:
           - row-separator
           - lock.volvo_volvo_c40_lock
-          - row-separator
-          - switch.vevor_ev_b06_eu003a_switch
         custom_icons:
           lock.volvo_volvo_c40_lock:
             inactiveState: default
@@ -114,28 +112,16 @@ cards:
             active: mdi:lock-open-variant
             inactiveColor: "#b30000"
             activeColor: "#175700"
-          switch.vevor_ev_b06_eu003a_switch:
-            inactiveState: default
-            activeState: default
-            inactive: mdi:battery-off
-            active: mdi:battery-charging
-            activeColor: "#198534"
         icon_interactions:
           button.volvo_volvo_c40_climatization_start:
             type: toggle
           lock.volvo_volvo_c40_lock:
             type: trigger
-          switch.vevor_ev_b06_eu003a_switch:
-            type: toggle
         icon_styles:
-          switch.vevor_ev_b06_eu003a_switch: icon
-          number.vevor_ev_b06_eu003a_charging_current: icon
           lock.volvo_volvo_c40_lock: icon
         icon_labels:
           lock.volvo_volvo_c40_lock: bottom
           button.volvo_volvo_c40_climatization_start: none
-          switch.vevor_ev_b06_eu003a_switch: bottom
-          number.vevor_ev_b06_eu003a_charging_current: none
         hybrid_display_order: fuel_first
         car_state_entity: binary_sensor.volvo_volvo_c40_engine_status
         charge_limit_entity: ""
@@ -145,9 +131,7 @@ cards:
         carStateTextColor: var(--primary-text-color)
         rangeTextColor: var(--primary-text-color)
         percentageTextColor: var(--primary-text-color)
-        icon_sizes:
-          switch.vevor_ev_b06_eu003a_switch: 24
-          number.vevor_ev_b06_eu003a_charging_current: 26
+        icon_sizes: {}
         engine_on_entity: ""
         row_separator_color: Default
         row_separator_height: 1
@@ -274,7 +258,7 @@ cards:
             allow_wrap: true
             info_entities:
               - id: blaa07u
-                entity: sensor.vevor_ev_b06_eu003a_work_state
+                entity: sensor.ev_charger_status
                 name: Charger state
                 icon: mdi:ev-station
                 show_icon: true
@@ -285,21 +269,8 @@ cards:
                 icon_color: {}
                 text_color: {}
                 on_click_action: more-info
-              - id: eqsaz7d
-                entity: switch.vevor_ev_b06_eu003a_switch
-                icon: mdi:toggle-switch-outline
-                show_icon: true
-                show_name: false
-                text_size: 18
-                name_size: 14
-                icon_size: 24
-                icon_color: {}
-                text_color: {}
-                on_click_action: more-info
-                name: Switch
-                template_mode: false
               - id: tf5g0zf
-                entity: sensor.exterior_vevor_ev_b06_eu003a_phase_a_current
+                entity: number.ev_charger_charge_current
                 name: Current
                 icon: mdi:current-ac
                 show_icon: true
@@ -315,25 +286,9 @@ cards:
                 dynamic_color_template_mode: false
                 dynamic_color_template: ""
               - id: 4qze7uq
-                entity: sensor.exterior_vevor_ev_b06_eu003a_phase_a_power
+                entity: sensor.volvo_c40_charging_power
                 name: Power
                 icon: mdi:flash
-                show_icon: true
-                show_name: false
-                text_size: 14
-                name_size: 14
-                icon_size: 24
-                icon_color: var(--secondary-text-color)
-                text_color: var(--primary-text-color)
-                on_click_action: more-info
-                dynamic_icon_template_mode: false
-                dynamic_icon_template: ""
-                dynamic_color_template_mode: false
-                dynamic_color_template: ""
-              - id: 9cfpxny
-                entity: sensor.vevor_ev_b06_eu003a_temperature
-                name: Internal Temperature
-                icon: mdi:thermometer
                 show_icon: true
                 show_name: false
                 text_size: 14
@@ -355,6 +310,42 @@ cards:
             image_width: 50
             priority: 0
         image_priority_mode: order
+      - type: vertical-stack
+        cards:
+          - type: tile
+            entity: input_select.ev_charging_mode
+            name: Modo de carga
+            features:
+              - type: select-options
+          - type: horizontal-stack
+            cards:
+              - type: tile
+                entity: sensor.ev_charger_status
+                name: Estado
+              - type: tile
+                entity: number.ev_charger_charge_current
+                name: Corrente
+                features:
+                  - type: numeric-input
+                    style: buttons
+          - type: horizontal-stack
+            cards:
+              - type: button
+                name: Iniciar
+                icon: mdi:ev-station
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.ev_charger_charge
+              - type: button
+                name: Parar
+                icon: mdi:stop
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.ev_charger_stop
       - type: horizontal-stack
         cards:
           - type: tile

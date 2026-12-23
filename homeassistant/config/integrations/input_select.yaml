@@ -7,3 +7,12 @@ input_select:
       - Ligada
       - Desligada
     initial: Auto
+  ev_charging_mode:
+    name: EV charging mode
+    icon: mdi:ev-station
+    options:
+      - Desligado
+      - Solar
+      - Solar + Mínimo
+      - Máximo
+    initial: Solar

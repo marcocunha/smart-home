@@ -1,0 +1,110 @@
+template:
+  - sensor:
+      - name: Grid apparent power
+        default_entity_id: sensor.grid_apparent_power
+        unique_id: grid_apparent_power
+        unit_of_measurement: "VA"
+        device_class: apparent_power
+        state_class: measurement
+        availability: "{{ states('sensor.contador_consumo_channel_1_power') | float(none) is not none }}"
+        state: >
+          {% set power = states('sensor.contador_consumo_channel_1_power') | float(0) %}
+          {% set pf = [states('sensor.contador_consumo_channel_1_power_factor') | float(0.95) | abs, 0.7] | max %}
+          {{ (power / pf) | round(0) | int if power > 0 else 0 }}
+
+  - binary_sensor:
+      - name: EV yield to hot water
+        default_entity_id: binary_sensor.ev_yield_to_hot_water
+        unique_id: ev_yield_to_hot_water
+        icon: mdi:water-boiler
+        # Prioritise the tank near bath windows; widen the window when EV SoC is already >= 40%.
+        state: >
+          {% if is_state('input_select.hot_water_override', 'Desligada')
+                or is_state('input_boolean.holiday_mode', 'on')
+                or states('sensor.hot_water_temperature') | float(none) is none %}
+            false
+          {% else %}
+            {% set temp = states('sensor.hot_water_temperature') | float %}
+            {% set summer = now().month in [6, 7, 8, 9] %}
+            {% set comfort = (states('input_number.desired_hot_water_temperature_summer') if summer
+                              else states('input_number.desired_hot_water_temperature_winter')) | float(50 if summer else 55) %}
+            {% set target = comfort + 5 %}
+            {% if is_state('schedule.hotwater_schedule', 'on') %}
+              {% set hours = 0 %}
+            {% else %}
+              {% set next_event = state_attr('schedule.hotwater_schedule', 'next_event') %}
+              {% set hours = ((as_timestamp(next_event) - as_timestamp(now())) / 3600) if next_event else 999 %}
+            {% endif %}
+            {% set soc = states('sensor.volvo_c40_battery') | float(100) %}
+            {% set imminent = is_state('schedule.hotwater_schedule', 'on')
+                              or hours <= 2.5
+                              or (is_state('binary_sensor.hot_water_resistance_wanted', 'on') and hours <= 3.0) %}
+            {% set pre_bath_over_40 = soc >= 40 and hours <= 4.0 %}
+            {{ temp < target and (imminent or pre_bath_over_40) }}
+          {% endif %}
+
+  - sensor:
+      - name: EV charger target current
+        default_entity_id: sensor.ev_charger_target_current
+        unique_id: ev_charger_target_current
+        unit_of_measurement: "A"
+        device_class: current
+        state_class: measurement
+        availability: >
+          {{ has_value('sensor.ev_charger_status')
+             and has_value('sensor.contador_consumo_channel_1_power') }}
+        # Returns 0 to stop/stay stopped, or 6..min(ev_max_current, 16) A.
+        # Firmware 2.6.0 leaves DP 102 power at 0, so live headroom uses Shelly EM + DP 150 setpoint.
+        state: >
+          {% set status = states('sensor.ev_charger_status') %}
+          {% set mode = states('input_select.ev_charging_mode') %}
+          {% if status not in ['plugged_in', 'charging', 'waiting', 'paused']
+                or is_state('sensor.volvo_c40_charging_status', 'done')
+                or mode == 'Desligado' %}
+            0
+          {% else %}
+            {% set max_amps = [states('input_number.ev_max_current') | int(16), 16] | min %}
+            {% set v = [[states('sensor.contador_consumo_channel_1_voltage') | float(230), 200] | max, 255] | min %}
+            {% set charging = status == 'charging' %}
+            {% set cur = (states('number.ev_charger_charge_current') | int(0)) if charging else 0 %}
+            {% set net_now = states('sensor.contador_consumo_channel_1_power') | float(0) %}
+            {% set net_avg = states('sensor.grid_power_mean_over_last_3_minutes') | float(net_now) %}
+            {% set hw_reserve = 2000 if (is_state('binary_sensor.ev_yield_to_hot_water', 'on')
+                                         and not is_state('switch.resistencia_termoacumulador_switch_0', 'on')) else 0 %}
+            {% set eff_net = net_avg + hw_reserve %}
+            {% set grid_safe_max = [max_amps, (cur + (((5900 - net_now) / v) // 1)) | int] | min %}
+            {% if mode == 'Máximo' %}
+              {{ 0 if grid_safe_max < 6 else [max_amps, grid_safe_max] | min }}
+            {% elif mode == 'Solar + Mínimo' %}
+              {% if eff_net < -180 %}
+                {% set raw = cur + (((-eff_net - 100) / v) // 1) | int %}
+              {% elif eff_net > 180 %}
+                {% set raw = cur + (((-eff_net) / v) // 1) | int %}
+              {% else %}
+                {% set raw = cur if charging else 6 %}
+              {% endif %}
+              {% set clamped = [[raw, 6] | max, max_amps] | min %}
+              {{ 0 if grid_safe_max < 6 else [clamped, grid_safe_max] | min }}
+            {% else %}
+              {% if not charging %}
+                {% if eff_net <= -1500 and grid_safe_max >= 6 %}
+                  {% set raw = [6, (((-eff_net - 100) / v) // 1) | int] | max %}
+                  {{ [raw, grid_safe_max] | min }}
+                {% else %}
+                  0
+                {% endif %}
+              {% else %}
+                {% if grid_safe_max < 6 or (cur <= 6 and eff_net > 400) %}
+                  0
+                {% elif eff_net < -180 %}
+                  {% set raw = cur + (((-eff_net - 100) / v) // 1) | int %}
+                  {{ [[raw, 6] | max, grid_safe_max] | min }}
+                {% elif eff_net > 180 %}
+                  {% set raw = cur + (((-eff_net) / v) // 1) | int %}
+                  {{ [[raw, 6] | max, grid_safe_max] | min }}
+                {% else %}
+                  {{ [[cur, 6] | max, grid_safe_max] | min }}
+                {% endif %}
+              {% endif %}
+            {% endif %}
+          {% endif %}
