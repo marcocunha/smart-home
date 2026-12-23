@@ -1,408 +1,288 @@
 title: EV
 path: ev
-icon: "mdi:ev-station"
+icon: mdi:ev-station
 type: sidebar
 cards:
-  - type: vertical-stack
+  - type: grid
+    columns: 2
+    square: false
     cards:
-      - vehicle_image_type: none
-        status_image_type: none
-        layout_type: half_full
-        formatted_entities: true
-        show_location: false
-        show_mileage: true
-        show_car_state: true
-        show_info_icons: true
-        help_highlight: true
-        sections_order:
-          - title
-          - info_row_hb4i7d0
-          - bar_0
-          - info_row_4e638i6
-        bars:
-          - left_title: Range
-            left_entity: sensor.volvo_c40_distance_to_empty_battery
-            right_title: Estimated Time
-            right_entity: sensor.volvo_c40_estimated_charging_time
-            bar_color: "#013214"
-            background_color: "var(--card-background-color, #121212)"
-            border_color: "var(--divider-color, #555555)"
-            left_title_color: "var(--secondary-text-color, #999999)"
-            left_text_color: "var(--primary-text-color, #ffffff)"
-            right_title_color: "var(--secondary-text-color, #999999)"
-            right_text_color: "var(--primary-text-color, #ffffff)"
-            limit_indicator_color: "var(--error-color, #ff0000)"
-            left_title_size: 14
-            left_text_size: 14
-            right_title_size: 14
-            right_text_size: 14
-            percentage_text_size: 20
-            bar_size: thiccc
-            bar_radius: round
-            bar_style: outline
-            show_left: true
-            show_right: true
-            show_percentage: true
-            percentage_type: entity
-            percentage_amount_entity: ""
-            percentage_total_entity: ""
-            alignment: space-between
-            width: "100"
-            use_gradient: true
-            gradient_display_mode: value_based
-            gradient_stops:
-              - id: "1"
-                position: 0
-                color: "#320101"
-              - id: "3"
-                position: 50
-                color: "#c1c101"
-              - id: "2"
-                position: 100
-                color: "#03c403"
-            animation_entity: sensor.volvo_volvo_c40_charging_system_status
-            animation_type: bubbles
-            action_animation_entity: ""
-            action_animation_state: ""
-            action_animation: none
-            entity: sensor.volvo_c40_battery
-            left_condition:
-              type: none
-              entity: ""
-              state: ""
-            percentage_attribute: ""
-            percentage_template: ""
-            animation_state: charging_system_charging
-            bar_name: Battery Percentage
-            show_left_title: true
-            show_left_value: true
-            show_right_title: true
-            show_right_value: true
-            right_condition:
-              type: show
-              entity: sensor.volvo_c40_charging_status
-              state: charging
-            right_template_mode: true
-            right_template: |+
-              {{ states('sensor.volvo_c40_estimated_charging_time') | float / 60 }}h
-
-            limit_entity: sensor.volvo_c40_target_battery_charge_level
-        icon_rows: []
-        image_url: ""
-        charging_image_url: ""
-        image_url_type: entity
-        charging_image_url_type: entity
-        vehicle_type: EV
-        unit_type: mi
-        level_entity: ""
-        range_entity: ""
-        charging_status_entity: sensor.volvo_volvo_c40_charging_connection_status
-        mileage_entity: sensor.volvo_volvo_c40_odometer
-        show_level: true
-        show_range: true
-        show_charge_limit: true
-        icon_grid_entities:
-          - row-separator
-          - lock.volvo_volvo_c40_lock
-        custom_icons:
-          lock.volvo_volvo_c40_lock:
-            inactiveState: default
-            activeState: default
-            inactive: mdi:lock
-            active: mdi:lock-open-variant
-            inactiveColor: "#b30000"
-            activeColor: "#175700"
-        icon_interactions:
-          button.volvo_volvo_c40_climatization_start:
-            type: toggle
-          lock.volvo_volvo_c40_lock:
-            type: trigger
-        icon_styles:
-          lock.volvo_volvo_c40_lock: icon
-        icon_labels:
-          lock.volvo_volvo_c40_lock: bottom
-          button.volvo_volvo_c40_climatization_start: none
-        hybrid_display_order: fuel_first
-        car_state_entity: binary_sensor.volvo_volvo_c40_engine_status
-        charge_limit_entity: ""
-        icon_size: 24
-        icon_gap: 12
-        showEntityInformation: true
-        carStateTextColor: var(--primary-text-color)
-        rangeTextColor: var(--primary-text-color)
-        percentageTextColor: var(--primary-text-color)
-        icon_sizes: {}
-        engine_on_entity: ""
-        row_separator_color: Default
-        row_separator_height: 1
-        row_separators:
-          "0":
-            color: transparent
-            height: 1
-            icon_gap: 20
-            horizontalAlignment: center
-            verticalAlignment: middle
-          "5":
-            color: transparent
-            height: 1
-            icon_gap: 20
-            horizontalAlignment: center
-            verticalAlignment: middle
-          "6":
-            color: transparent
-            height: 1
-            icon_gap: 20
-            horizontalAlignment: center
-            verticalAlignment: middle
-        iconActiveColor: var(--primary-color)
-        iconInactiveColor: var(--primary-text-color)
-        useFormattedEntities: true
-        mainImageHeight: 280px
-        chargingImageHeight: 140px
-        showTitle: true
-        layoutType: single
-        useBarGradient: false
-        barGradientStops:
-          - percentage: 0
-            color: "#ff0000"
-          - percentage: 100
-            color: "#00ff00"
-        cardTitleColor: var(--primary-text-color)
-        cardBackgroundColor: "var(--ha-card-background, var(--card-background-color, #fff))"
-        barBackgroundColor: var(--secondary-text-color)
-        barBorderColor: "var(--ha-card-background, var(--card-background-color, #fff))"
-        barFillColor: var(--primary-color)
-        limitIndicatorColor: var(--primary-text-color)
-        infoTextColor: var(--secondary-text-color)
-        show_engine_animation: true
-        show_charging_animation: true
-        show_charging_status: true
-        show_engine_on: true
-        engine_on_image_url_type: none
-        type: custom:ultra-vehicle-card
-        battery_level_entity: sensor.volvo_volvo_c40_battery_charge_level
-        battery_range_entity: sensor.volvo_volvo_c40_distance_to_empty_battery
-        fuel_level_entity: ""
-        fuel_range_entity: ""
-        show_battery: true
-        show_battery_range: true
-        show_fuel: true
-        show_fuel_range: true
-        custom_labels: {}
-        grid_options:
-          columns: full
-          rows: 1
-        vehicle_image_width: 50
-        action_image_width: 100
-        show_units: true
-        action_image_priority: newest
-        action_images: []
-        title_alignment: center
-        location_entity: sensor.volvo_geocoded_location
-        mileage_text_size: 14
-        info_rows:
-          - id: hb4i7d0
-            info_entities:
-              - id: w0kapql
-                entity: sensor.volvo_c40_odometer
-                name: ""
-                show_icon: true
-                icon: mdi:gauge
-                text_size: 14
-                text_color: ""
-                show_name: false
-                icon_color: "#ffffff"
-              - id: p5kk68c
-                entity: sensor.volvo_c40_trip_manual_average_energy_consumption
-                name: ""
-                icon: mdi:gauge
-                show_icon: true
-                show_name: false
-                text_size: 14
-                name_size: 14
-                icon_size: 24
-                icon_color: var(--secondary-text-color)
-                text_color: var(--primary-text-color)
-                on_click_action: more-info
-                dynamic_icon_template_mode: false
-                dynamic_icon_template: ""
-                dynamic_color_template_mode: false
-                dynamic_color_template: ""
-              - id: 1l7hnbn
-                entity: sensor.volvo_c40_charging_limit
-                name: ""
-                icon: mdi:current-ac
-                show_icon: true
-                show_name: false
-                text_size: 14
-                name_size: 14
-                icon_size: 24
-                icon_color: var(--secondary-text-color)
-                text_color: var(--primary-text-color)
-                on_click_action: more-info
-                dynamic_icon_template_mode: false
-                dynamic_icon_template: ""
-                dynamic_color_template_mode: false
-                dynamic_color_template: ""
-            alignment: space-between
-            spacing: large
-            vertical_alignment: center
-            allow_wrap: true
-            row_name: ""
-          - id: 4e638i6
-            width: "100"
-            alignment: space-between
-            vertical_alignment: center
-            spacing: medium
-            columns: 0
-            allow_wrap: true
-            info_entities:
-              - id: blaa07u
-                entity: sensor.ev_charger_real_status
-                name: Charger state
-                icon: mdi:ev-station
-                show_icon: true
-                show_name: false
-                text_size: 14
-                name_size: 14
-                icon_size: 24
-                icon_color: {}
-                text_color: {}
-                on_click_action: more-info
-              - id: tf5g0zf
-                entity: number.ev_charger_charge_current
-                name: Current
-                icon: mdi:current-ac
-                show_icon: true
-                show_name: false
-                text_size: 14
-                name_size: 14
-                icon_size: 24
-                icon_color: var(--secondary-text-color)
-                text_color: var(--primary-text-color)
-                on_click_action: more-info
-                dynamic_icon_template_mode: false
-                dynamic_icon_template: ""
-                dynamic_color_template_mode: false
-                dynamic_color_template: ""
-              - id: 4qze7uq
-                entity: sensor.volvo_c40_charging_power
-                name: Power
-                icon: mdi:flash
-                show_icon: true
-                show_name: false
-                text_size: 14
-                name_size: 14
-                icon_size: 24
-                icon_color: var(--secondary-text-color)
-                text_color: var(--primary-text-color)
-                on_click_action: more-info
-                dynamic_icon_template_mode: false
-                dynamic_icon_template: ""
-                dynamic_color_template_mode: false
-                dynamic_color_template: ""
-            row_name: Charger
-        bar_row_alignment: center
-        images:
-          - id: ct8dww7
-            name: Vehicle Image
-            image_type: entity
-            image_width: 50
-            priority: 0
-        image_priority_mode: order
       - type: vertical-stack
         cards:
-          - type: tile
-            entity: input_select.ev_charging_mode
-            name: Modo de carga
-            features:
-              - type: select-options
-          - type: horizontal-stack
+          - type: heading
+            heading: Volvo C40
+            icon: mdi:car-electric
+            badges:
+              - type: entity
+                entity: sensor.volvo_c40_charging_connection_status
+                show_state: true
+                show_icon: true
+          - type: grid
+            columns: 2
+            square: false
             cards:
               - type: tile
+                entity: sensor.volvo_c40_battery
+                name: Bateria
+                color: green
+                features:
+                  - type: bar-gauge
+                    min: 0
+                    max: 100
+              - type: tile
+                entity: sensor.volvo_c40_distance_to_empty_battery
+                name: Autonomia
+                color: green
+          - type: tile
+            entity: lock.volvo_c40_lock
+            name: Portas
+            features:
+              - type: lock-commands
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Iniciar clima
+                icon: mdi:fan
+                icon_color: blue
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.volvo_c40_start_climatization
+              - type: custom:mushroom-template-card
+                primary: Parar clima
+                icon: mdi:fan-off
+                icon_color: grey
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.volvo_c40_stop_climatization
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: tile
+                entity: sensor.volvo_c40_odometer
+                name: Odómetro
+              - type: tile
+                entity: sensor.volvo_c40_trip_manual_average_energy_consumption
+                name: Consumo
+              - type: tile
+                entity: sensor.volvo_c40_charging_limit
+                name: Limite carro
+          - type: tile
+            entity: sensor.volvo_c40_estimated_charging_time
+            name: Tempo restante
+            visibility:
+              - condition: state
+                entity: sensor.volvo_c40_charging_status
+                state: charging
+          - type: custom:mushroom-template-card
+            entity: sensor.volvo_c40_service
+            primary: "{{ 'Sem alertas de manutenção' if is_state('sensor.volvo_c40_service', 'no_warning') and is_state('binary_sensor.volvo_c40_brake_fluid', 'off') and is_state('binary_sensor.volvo_c40_coolant_level', 'off') and is_state('binary_sensor.volvo_c40_washer_fluid', 'off') else 'Alerta de manutenção' }}"
+            secondary: "Revisão em {{ states('sensor.volvo_c40_distance_to_service') }} km · {{ states('sensor.volvo_c40_time_to_service') }} d"
+            icon: "{{ 'mdi:check-circle-outline' if is_state('sensor.volvo_c40_service', 'no_warning') and is_state('binary_sensor.volvo_c40_brake_fluid', 'off') and is_state('binary_sensor.volvo_c40_coolant_level', 'off') and is_state('binary_sensor.volvo_c40_washer_fluid', 'off') else 'mdi:alert-circle-outline' }}"
+            icon_color: "{{ 'green' if is_state('sensor.volvo_c40_service', 'no_warning') and is_state('binary_sensor.volvo_c40_brake_fluid', 'off') and is_state('binary_sensor.volvo_c40_coolant_level', 'off') and is_state('binary_sensor.volvo_c40_washer_fluid', 'off') else 'red' }}"
+          - type: entities
+            show_header_toggle: false
+            state_color: true
+            visibility:
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity: sensor.volvo_c40_service
+                    state_not: no_warning
+                  - condition: state
+                    entity: binary_sensor.volvo_c40_brake_fluid
+                    state: "on"
+                  - condition: state
+                    entity: binary_sensor.volvo_c40_coolant_level
+                    state: "on"
+                  - condition: state
+                    entity: binary_sensor.volvo_c40_washer_fluid
+                    state: "on"
+            entities:
+              - entity: sensor.volvo_c40_service
+                name: Serviço
+              - entity: binary_sensor.volvo_c40_brake_fluid
+                name: Óleo travões
+              - entity: binary_sensor.volvo_c40_coolant_level
+                name: Líquido refrigeração
+              - entity: binary_sensor.volvo_c40_washer_fluid
+                name: Líquido limpa-vidros
+              - entity: sensor.volvo_c40_distance_to_service
+                name: Distância revisão
+              - entity: sensor.volvo_c40_time_to_service
+                name: Tempo revisão
+              - entity: sensor.volvo_c40_time_to_engine_service
+                name: Tempo revisão motor
+
+      - type: vertical-stack
+        cards:
+          - type: heading
+            heading: Carregador EV
+            icon: mdi:ev-station
+            badges:
+              - type: entity
                 entity: sensor.ev_charger_real_status
-                name: Estado
+                show_state: true
+                show_icon: true
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Desligado
+                icon: mdi:ev-plug-type2
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Desligado') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Desligado
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Desligado') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Solar
+                icon: mdi:solar-power
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Solar') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Solar
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Solar') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Solar + Mínimo
+                icon: mdi:solar-power-variant
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Solar + Mínimo') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Solar + Mínimo
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Solar + Mínimo') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Máximo
+                icon: mdi:lightning-bolt
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Máximo') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Máximo
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Máximo') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% endif %}
+                    }
+          - type: grid
+            columns: 2
+            square: false
+            cards:
               - type: tile
                 entity: number.ev_charger_charge_current
-                name: Corrente
+                name: Corrente definida
                 features:
                   - type: numeric-input
                     style: buttons
-          - type: horizontal-stack
+              - type: tile
+                entity: sensor.volvo_c40_charging_power
+                name: Potência real (Volvo)
+                color: green
+          - type: grid
+            columns: 2
+            square: false
             cards:
-              - type: button
-                name: Iniciar
-                icon: mdi:ev-station
+              - type: custom:mushroom-template-card
+                primary: Iniciar
+                icon: mdi:play
+                icon_color: green
                 tap_action:
                   action: perform-action
                   perform_action: button.press
                   target:
                     entity_id: button.ev_charger_charge
-              - type: button
-                name: Parar
+              - type: custom:mushroom-template-card
+                primary: Parar
                 icon: mdi:stop
+                icon_color: red
                 tap_action:
                   action: perform-action
                   perform_action: button.press
                   target:
                     entity_id: button.ev_charger_stop
-      - type: horizontal-stack
-        cards:
-          - type: tile
-            entity: button.volvo_c40_start_climatization
-            name: Climatização
-            show_entity_picture: false
-            hide_state: true
-            vertical: true
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
-            features:
-              - type: button
-                action_name: Iniciar
-            features_position: bottom
-          - type: tile
-            entity: button.volvo_c40_stop_climatization
-            name: Climatização
-            show_entity_picture: false
-            hide_state: true
-            vertical: true
-            tap_action:
-              action: toggle
-            icon_tap_action:
-              action: toggle
-            features:
-              - type: button
-                action_name: Parar
-            features_position: bottom
-          - type: tile
-            entity: lock.volvo_c40_lock
-            vertical: true
-            features:
-              - type: lock-commands
-            features_position: bottom
-
-      - type: entities
-        entities:
-          - entity: binary_sensor.volvo_c40_brake_fluid
-            name: Brake fluid
-          - entity: binary_sensor.volvo_c40_coolant_level
-            name: Coolant level
-          - entity: sensor.volvo_c40_distance_to_service
-            name: Distance to service
-          - entity: sensor.volvo_c40_time_to_engine_service
-            name: Engine time to service
-            secondary_info: none
-          - entity: sensor.volvo_c40_service
-            name: Service
-            secondary_info: none
-          - entity: sensor.volvo_c40_time_to_service
-            name: Time to service
-            secondary_info: none
-          - entity: binary_sensor.volvo_c40_washer_fluid
-            name: Washer fluid
-        show_header_toggle: false
-        state_color: true
-
- 
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: tile
+                entity: sensor.contador_producao_channel_1_power
+                name: Solar
+                color: amber
+              - type: tile
+                entity: sensor.contador_consumo_channel_1_power
+                name: Rede
+              - type: tile
+                entity: sensor.ev_charger_target_current
+                name: Corrente alvo
+          - type: custom:mini-graph-card
+            name: Corrente definida e alvo (24 h)
+            hours_to_show: 24
+            points_per_hour: 4
+            height: 110
+            line_width: 2
+            lower_bound: 0
+            upper_bound: 18
+            show:
+              labels: true
+              extrema: true
+              icon: false
+              name: true
+              state: true
+              legend: true
+            entities:
+              - entity: number.ev_charger_charge_current
+                name: Definida
+                color: "#10B981"
+              - entity: sensor.ev_charger_target_current
+                name: Alvo
+                color: "#38BDF8"
