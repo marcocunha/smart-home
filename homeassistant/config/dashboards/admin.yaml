@@ -145,12 +145,6 @@ views:
                 entity_id: input_select.ev_charging_mode
               data:
                 option: Máximo
-          - type: tile
-            entity: input_number.ev_max_current
-            name: Corrente máxima
-            features:
-              - type: numeric-input
-                style: buttons
       - type: grid
         cards:
           - type: heading

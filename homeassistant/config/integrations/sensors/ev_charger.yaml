@@ -110,7 +110,7 @@ template:
         availability: >
           {{ has_value('sensor.ev_charger_real_status')
              and has_value('sensor.contador_consumo_channel_1_power') }}
-        # Returns 0 to stop/stay stopped, or min_amps..min(ev_max_current, hard_max_amps) A.
+        # Returns 0 to stop/stay stopped, or min_amps..hard_max_amps A.
         # Firmware 2.6.0 leaves DP 102 power at 0, so live headroom uses Shelly EM + DP 150 setpoint.
         state: >
           {% set min_amps = 6 %} {# EV minimum allowed charging current (A) #}
@@ -131,7 +131,6 @@ template:
                 or mode == 'Desligado' %}
             0
           {% else %}
-            {% set max_amps = [states('input_number.ev_max_current') | int(hard_max_amps), hard_max_amps] | min %}
             {% set v = [[states('sensor.contador_consumo_channel_1_voltage') | float(default_voltage_v), min_voltage_v] | max, max_voltage_v] | min %}
             {% set charging = status == 'charging' %}
             {% set cur = (states('number.ev_charger_charge_current') | int(0)) if charging else 0 %}
@@ -140,9 +139,9 @@ template:
             {% set hw_reserve = hw_reserve_w if (is_state('binary_sensor.ev_yield_to_hot_water', 'on')
                                                  and not is_state('switch.resistencia_termoacumulador_switch_0', 'on')) else 0 %}
             {% set eff_net = net_avg + hw_reserve %}
-            {% set grid_safe_max = [max_amps, (cur + (((grid_headroom_ceiling_w - net_now) / v) // 1)) | int] | min %}
+            {% set grid_safe_max = [hard_max_amps, (cur + (((grid_headroom_ceiling_w - net_now) / v) // 1)) | int] | min %}
             {% if mode == 'Máximo' %}
-              {{ 0 if grid_safe_max < min_amps else [max_amps, grid_safe_max] | min }}
+              {{ 0 if grid_safe_max < min_amps else [hard_max_amps, grid_safe_max] | min }}
             {% elif mode == 'Solar + Mínimo' %}
               {% if eff_net < -deadband_w %}
                 {% set raw = cur + (((-eff_net - step_up_margin_w) / v) // 1) | int %}
@@ -151,7 +150,7 @@ template:
               {% else %}
                 {% set raw = cur if charging else min_amps %}
               {% endif %}
-              {% set clamped = [[raw, min_amps] | max, max_amps] | min %}
+              {% set clamped = [[raw, min_amps] | max, hard_max_amps] | min %}
               {{ 0 if grid_safe_max < min_amps else [clamped, grid_safe_max] | min }}
             {% else %}
               {% if not charging %}

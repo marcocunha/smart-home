@@ -57,7 +57,7 @@ def yield_to_hw(*, now, hw_temp=50.0, hw_override="Auto", hw_wanted="off", holid
     return _env(states, now, next_event).from_string(sensor["state"]).render().strip().lower() == "true"
 
 
-def target(*, mode="Solar", status="plugged_in", volvo_status="idle", cur=10, max_current=16,
+def target(*, mode="Solar", status="plugged_in", volvo_status="idle", cur=10,
            net_now=0.0, net_avg=None, voltage=230.0, yield_hw="off", hw_switch="off"):
     if net_avg is None:
         net_avg = net_now
@@ -65,7 +65,6 @@ def target(*, mode="Solar", status="plugged_in", volvo_status="idle", cur=10, ma
         "sensor.ev_charger_real_status": status,
         "sensor.volvo_c40_charging_status": volvo_status,
         "input_select.ev_charging_mode": mode,
-        "input_number.ev_max_current": str(max_current),
         "sensor.contador_consumo_channel_1_voltage": str(voltage),
         "number.ev_charger_charge_current": str(cur),
         "sensor.contador_consumo_channel_1_power": str(net_now),
@@ -107,8 +106,8 @@ def test_disconnected_and_off():
 
 
 def test_hard_16a_ceiling():
-    assert target(mode="Máximo", status="charging", cur=13, max_current=32, net_now=1000) == 16
-    assert target(mode="Solar", status="charging", cur=14, max_current=20, net_now=-2000) == 16
+    assert target(mode="Máximo", status="charging", cur=13, net_now=1000) == 16
+    assert target(mode="Solar", status="charging", cur=14, net_now=-2000) == 16
 
 
 def test_solar_start_and_stop():

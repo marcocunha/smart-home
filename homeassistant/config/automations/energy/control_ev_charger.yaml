@@ -33,9 +33,6 @@ triggers:
     entity_id: input_select.ev_charging_mode
     id: mode_change
   - trigger: state
-    entity_id: input_number.ev_max_current
-    id: max_change
-  - trigger: state
     entity_id: sensor.ev_charger_real_status
     to:
       - plugged_in
@@ -52,7 +49,7 @@ conditions:
          and has_value(charge_current_entity) }}
 actions:
   - variables:
-      manual: "{{ trigger.id in ['mode_change', 'max_change'] }}"
+      manual: "{{ trigger.id == 'mode_change' }}"
       target: "{{ [states(target_current_entity) | int(0), hard_max_amps] | min }}"
       charging: "{{ is_state(charger_status_entity, 'charging') }}"
       cur: "{{ states(charge_current_entity) | int(0) }}"
