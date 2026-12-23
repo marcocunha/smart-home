@@ -14,11 +14,6 @@ sensor:
     unit_prefix: k
     round: 2
   - platform: integration
-    source: sensor.macmini_power
-    name: macmini_energy_spent
-    unit_prefix: k
-    round: 2
-  - platform: integration
     source: sensor.ev_charger_power
     name: ev_charger_energy
     unique_id: ev_charger_energy
