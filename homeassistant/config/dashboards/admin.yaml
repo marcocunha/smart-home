@@ -1,184 +1,724 @@
 title: Admin
 views:
-  - title: Overrides
+  - title: Resumo
     path: overrides
-    icon: mdi:tune
+    icon: mdi:view-dashboard-outline
+    theme: admin-dark
     type: sections
-    max_columns: 3
+    max_columns: 2
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Energia agora
+            icon: mdi:transmission-tower
+            heading_style: subtitle
+            badges:
+              - type: entity
+                entity: sensor.contador_producao_channel_1_power
+                show_state: true
+                show_icon: true
+              - type: entity
+                entity: sensor.grid_power_mean_over_last_3_minutes
+                show_state: true
+                show_icon: true
+              - type: entity
+                entity: sensor.grid_apparent_power
+                show_state: true
+                show_icon: true
+          - type: custom:power-flow-card-plus
+            grid_options:
+              columns: full
+            watt_threshold: 1000
+            clickable_entities: true
+            entities:
+              grid:
+                entity: sensor.contador_consumo_channel_1_power
+              solar:
+                entity: sensor.contador_producao_channel_1_power
+              individual:
+                - entity: sensor.ev_charger_power
+                  name: EV
+                  icon: mdi:ev-station
+                  color_icon: true
+                  display_zero: true
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Água quente
+            icon: mdi:water-boiler
+            tap_action:
+              action: navigate
+              navigation_path: /admin-dashboard/agua-quente
+            badges:
+              - type: entity
+                entity: switch.resistencia_termoacumulador_switch_0
+                show_state: true
+                show_icon: true
+          - type: tile
+            entity: sensor.hot_water_temperature
+            name: Temperatura
+            color: amber
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.hot_water_predicted_temperature
+            name: Prevista banho
+            grid_options:
+              columns: 6
+          - type: grid
+            columns: 3
+            square: false
+            grid_options:
+              columns: full
+            cards:
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Auto
+                icon: mdi:autorenew
+                icon_color: "{{ 'amber' if is_state('input_select.hot_water_override', 'Auto') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.hot_water_override
+                  data:
+                    option: Auto
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.hot_water_override', 'Auto') %}
+                      background: rgba(245, 158, 11, 0.14);
+                      border-color: rgba(245, 158, 11, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Ligada
+                icon: mdi:water-boiler
+                icon_color: "{{ 'amber' if is_state('input_select.hot_water_override', 'Ligada') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.hot_water_override
+                  data:
+                    option: Ligada
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.hot_water_override', 'Ligada') %}
+                      background: rgba(245, 158, 11, 0.14);
+                      border-color: rgba(245, 158, 11, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Desligada
+                icon: mdi:water-boiler-off
+                icon_color: "{{ 'amber' if is_state('input_select.hot_water_override', 'Desligada') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.hot_water_override
+                  data:
+                    option: Desligada
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.hot_water_override', 'Desligada') %}
+                      background: rgba(245, 158, 11, 0.14);
+                      border-color: rgba(245, 158, 11, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+          - type: custom:mushroom-template-card
+            primary: Ver diagnóstico e gráfico 24 h
+            icon: mdi:chart-line
+            icon_color: amber
+            grid_options:
+              columns: full
+            tap_action:
+              action: navigate
+              navigation_path: /admin-dashboard/agua-quente
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Carregador EV
+            icon: mdi:ev-station
+            tap_action:
+              action: navigate
+              navigation_path: /admin-dashboard/carregador-ev
+            badges:
+              - type: entity
+                entity: sensor.ev_charger_real_status
+                show_state: true
+                show_icon: true
+          - type: tile
+            entity: sensor.volvo_c40_battery
+            name: Volvo C40
+            color: green
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.ev_charger_power
+            name: Potência EV
+            grid_options:
+              columns: 6
+          - type: grid
+            columns: 2
+            square: false
+            grid_options:
+              columns: full
+            cards:
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Desligado
+                icon: mdi:ev-plug-type2
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Desligado') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Desligado
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Desligado') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Solar
+                icon: mdi:solar-power
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Solar') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Solar
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Solar') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Solar + Mínimo
+                icon: mdi:solar-power-variant
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Solar + Mínimo') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Solar + Mínimo
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Solar + Mínimo') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Máximo
+                icon: mdi:lightning-bolt
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Máximo') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Máximo
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Máximo') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+          - type: grid
+            columns: 2
+            square: false
+            grid_options:
+              columns: full
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Iniciar
+                icon: mdi:play
+                icon_color: green
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.ev_charger_charge
+              - type: custom:mushroom-template-card
+                primary: Parar
+                icon: mdi:stop
+                icon_color: red
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.ev_charger_stop
+          - type: custom:mushroom-template-card
+            primary: Abrir controlos e gráfico 24 h
+            icon: mdi:tune
+            icon_color: green
+            grid_options:
+              columns: full
+            tap_action:
+              action: navigate
+              navigation_path: /admin-dashboard/carregador-ev
+
+  - title: Água Quente
+    path: agua-quente
+    icon: mdi:water-boiler
+    theme: admin-dark
+    type: sections
+    max_columns: 2
     sections:
       - type: grid
         cards:
           - type: heading
-            heading: Água quente - estado
-          - type: tile
-            entity: sensor.hot_water_temperature
-            name: Temperatura da água
-          - type: tile
-            entity: sensor.hot_water_predicted_temperature
-            name: Prevista no próximo banho
+            heading: Override
+            icon: mdi:water-boiler
+            badges:
+              - type: entity
+                entity: input_select.hot_water_override
+                show_state: true
+                show_icon: false
+          - type: grid
+            columns: 3
+            square: false
+            grid_options:
+              columns: full
+            cards:
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Auto
+                icon: mdi:autorenew
+                icon_color: "{{ 'amber' if is_state('input_select.hot_water_override', 'Auto') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.hot_water_override
+                  data:
+                    option: Auto
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.hot_water_override', 'Auto') %}
+                      background: rgba(245, 158, 11, 0.14);
+                      border-color: rgba(245, 158, 11, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Ligada
+                icon: mdi:water-boiler
+                icon_color: "{{ 'amber' if is_state('input_select.hot_water_override', 'Ligada') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.hot_water_override
+                  data:
+                    option: Ligada
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.hot_water_override', 'Ligada') %}
+                      background: rgba(245, 158, 11, 0.14);
+                      border-color: rgba(245, 158, 11, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Desligada
+                icon: mdi:water-boiler-off
+                icon_color: "{{ 'amber' if is_state('input_select.hot_water_override', 'Desligada') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.hot_water_override
+                  data:
+                    option: Desligada
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.hot_water_override', 'Desligada') %}
+                      background: rgba(245, 158, 11, 0.14);
+                      border-color: rgba(245, 158, 11, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
           - type: tile
             entity: switch.resistencia_termoacumulador_switch_0
             name: Resistência
+            features:
+              - type: toggle
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: binary_sensor.hot_water_resistance_heating
+            name: A aquecer (real)
+            grid_options:
+              columns: 6
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Diagnóstico e energia
+            icon: mdi:thermometer
+          - type: tile
+            entity: sensor.hot_water_temperature
+            name: Temperatura da água
+            color: amber
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.hot_water_predicted_temperature
+            name: Prevista no próximo banho
+            grid_options:
+              columns: 6
           - type: tile
             entity: binary_sensor.hot_water_resistance_wanted
             name: Automação quer ligada
-      - type: grid
-        cards:
-          - type: heading
-            heading: Água quente - override
-          - type: tile
-            entity: input_select.hot_water_override
-            name: Override atual
-          - type: button
-            name: Auto
-            icon: mdi:autorenew
-            tap_action:
-              action: perform-action
-              perform_action: input_select.select_option
-              target:
-                entity_id: input_select.hot_water_override
-              data:
-                option: Auto
-          - type: button
-            name: Ligada
-            icon: mdi:water-boiler
-            tap_action:
-              action: perform-action
-              perform_action: input_select.select_option
-              target:
-                entity_id: input_select.hot_water_override
-              data:
-                option: Ligada
-          - type: button
-            name: Desligada
-            icon: mdi:water-boiler-off
-            tap_action:
-              action: perform-action
-              perform_action: input_select.select_option
-              target:
-                entity_id: input_select.hot_water_override
-              data:
-                option: Desligada
-      - type: grid
-        cards:
-          - type: heading
-            heading: Água quente - energia
+            grid_options:
+              columns: 6
           - type: tile
             entity: sensor.energy_consumption_mean_over_last_10_minutes
             name: Rede (média 10 min)
+            grid_options:
+              columns: 6
           - type: tile
             entity: sensor.contador_producao_channel_1_power
             name: Produção solar
+            grid_options:
+              columns: full
+
       - type: grid
-        column_span: 3
+        column_span: 2
         cards:
-          - type: history-graph
-            title: Água quente - últimas 24 horas
+          - type: heading
+            heading: Últimas 24 horas
+            icon: mdi:chart-line
+          - type: custom:mini-graph-card
+            name: Temperatura da água (24 h)
             hours_to_show: 24
+            points_per_hour: 2
+            height: 150
+            line_width: 2
+            grid_options:
+              columns: full
+            show:
+              labels: true
+              extrema: true
+              icon: false
+              name: true
+              state: true
+              legend: true
             entities:
               - entity: sensor.hot_water_temperature
+                name: Atual
+                color: "#F59E0B"
+              - entity: sensor.hot_water_predicted_temperature
+                name: Prevista
+                color: "#38BDF8"
+          - type: history-graph
+            title: Resistência e override (24 h)
+            hours_to_show: 24
+            grid_options:
+              columns: full
+            entities:
               - entity: switch.resistencia_termoacumulador_switch_0
+              - entity: binary_sensor.hot_water_resistance_heating
               - entity: input_select.hot_water_override
+
+  - title: Carregador EV
+    path: carregador-ev
+    icon: mdi:ev-station
+    theme: admin-dark
+    type: sections
+    max_columns: 2
+    sections:
       - type: grid
         cards:
           - type: heading
-            heading: Carregador EV - estado
-          - type: tile
-            entity: sensor.ev_charger_real_status
-            name: Estado do carregador
+            heading: Carregamento
+            icon: mdi:ev-station
+            badges:
+              - type: entity
+                entity: sensor.ev_charger_real_status
+                show_state: true
+                show_icon: true
+          - type: grid
+            columns: 2
+            square: false
+            grid_options:
+              columns: full
+            cards:
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Desligado
+                icon: mdi:ev-plug-type2
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Desligado') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Desligado
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Desligado') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Solar
+                icon: mdi:solar-power
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Solar') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Solar
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Solar') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Solar + Mínimo
+                icon: mdi:solar-power-variant
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Solar + Mínimo') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Solar + Mínimo
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Solar + Mínimo') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Máximo
+                icon: mdi:lightning-bolt
+                icon_color: "{{ 'green' if is_state('input_select.ev_charging_mode', 'Máximo') else 'disabled' }}"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.ev_charging_mode
+                  data:
+                    option: Máximo
+                card_mod:
+                  style: |
+                    ha-card {
+                      {% if is_state('input_select.ev_charging_mode', 'Máximo') %}
+                      background: rgba(16, 185, 129, 0.14);
+                      border-color: rgba(16, 185, 129, 0.45);
+                      {% else %}
+                      background: #1C2430;
+                      {% endif %}
+                    }
           - type: tile
             entity: number.ev_charger_charge_current
             name: Corrente atual
-          - type: tile
-            entity: sensor.ev_charger_target_current
-            name: Corrente alvo
+            features:
+              - type: numeric-input
+                style: buttons
+            grid_options:
+              columns: full
+          - type: grid
+            columns: 3
+            square: false
+            grid_options:
+              columns: full
+            cards:
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Iniciar
+                icon: mdi:play
+                icon_color: green
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.ev_charger_charge
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Parar
+                icon: mdi:stop
+                icon_color: red
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.ev_charger_stop
+              - type: custom:mushroom-template-card
+                layout: vertical
+                primary: Reiniciar
+                icon: mdi:restart
+                icon_color: grey
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  confirmation:
+                    text: "Reiniciar o carregador EV?"
+                  target:
+                    entity_id: button.ev_charger_restart
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Estado e rede
+            icon: mdi:car-electric
           - type: tile
             entity: sensor.volvo_c40_battery
             name: Bateria Volvo C40
+            color: green
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.ev_charger_power
+            name: Potência EV
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.ev_charger_target_current
+            name: Corrente alvo
+            grid_options:
+              columns: 6
           - type: tile
             entity: binary_sensor.ev_yield_to_hot_water
-            name: Prioridade ao termoacumulador
-      - type: grid
-        cards:
-          - type: heading
-            heading: Carregador EV - modo
-          - type: tile
-            entity: input_select.ev_charging_mode
-            name: Modo atual
-          - type: button
-            name: Desligado
-            icon: mdi:ev-plug-type2
-            tap_action:
-              action: perform-action
-              perform_action: input_select.select_option
-              target:
-                entity_id: input_select.ev_charging_mode
-              data:
-                option: Desligado
-          - type: button
-            name: Solar
-            icon: mdi:solar-power
-            tap_action:
-              action: perform-action
-              perform_action: input_select.select_option
-              target:
-                entity_id: input_select.ev_charging_mode
-              data:
-                option: Solar
-          - type: button
-            name: Solar + Mínimo
-            icon: mdi:solar-power-variant
-            tap_action:
-              action: perform-action
-              perform_action: input_select.select_option
-              target:
-                entity_id: input_select.ev_charging_mode
-              data:
-                option: Solar + Mínimo
-          - type: button
-            name: Máximo
-            icon: mdi:lightning-bolt
-            tap_action:
-              action: perform-action
-              perform_action: input_select.select_option
-              target:
-                entity_id: input_select.ev_charging_mode
-              data:
-                option: Máximo
-      - type: grid
-        cards:
-          - type: heading
-            heading: Carregador EV - controlo e rede
-          - type: button
-            name: Iniciar carga
-            icon: mdi:ev-station
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.ev_charger_charge
-          - type: button
-            name: Parar carga
-            icon: mdi:stop
-            tap_action:
-              action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.ev_charger_stop
+            name: Prioridade termoacumulador
+            grid_options:
+              columns: 6
           - type: tile
             entity: sensor.grid_power_mean_over_last_3_minutes
             name: Rede (média 3 min)
+            grid_options:
+              columns: 6
           - type: tile
             entity: sensor.grid_apparent_power
             name: Potência aparente
+            grid_options:
+              columns: 6
+
       - type: grid
-        column_span: 3
+        column_span: 2
         cards:
-          - type: history-graph
-            title: Carregador EV - últimas 24 horas
+          - type: heading
+            heading: Últimas 24 horas
+            icon: mdi:chart-line
+          - type: custom:mini-graph-card
+            name: Corrente atual e alvo (24 h)
             hours_to_show: 24
+            points_per_hour: 4
+            height: 150
+            line_width: 2
+            lower_bound: 0
+            upper_bound: 18
+            grid_options:
+              columns: 12
+            show:
+              labels: true
+              extrema: true
+              icon: false
+              name: true
+              state: true
+              legend: true
             entities:
               - entity: number.ev_charger_charge_current
+                name: Atual
+                color: "#10B981"
               - entity: sensor.ev_charger_target_current
+                name: Alvo
+                color: "#38BDF8"
+          - type: custom:mini-graph-card
+            name: Bateria Volvo e rede (24 h)
+            hours_to_show: 24
+            points_per_hour: 2
+            height: 150
+            line_width: 2
+            grid_options:
+              columns: 12
+            show:
+              labels: true
+              extrema: true
+              icon: false
+              name: true
+              state: true
+              legend: true
+            entities:
               - entity: sensor.volvo_c40_battery
+                name: Bateria
+                color: "#10B981"
               - entity: sensor.contador_consumo_channel_1_power
+                name: Rede
+                color: "#38BDF8"
+                y_axis: secondary
