@@ -2,59 +2,69 @@ id: ev_overload_protection
 alias: EV charger overload protection
 description: >-
   Fast load shedding to keep the 6.9 kVA (30 A) single-phase supply from tripping.
-  Steps down immediately above 6000 W active or 6300 VA apparent power; stops if below 6 A.
+  Steps down immediately above overload_power_w or overload_apparent_va; stops if below min_amps.
 mode: single
+trigger_variables:
+  overload_power_w: 6000
+  overload_apparent_va: 6300
+  grid_power_entity: sensor.contador_consumo_channel_1_power
+  grid_apparent_entity: sensor.grid_apparent_power
+variables:
+  target_after_shed_w: 5600
+  min_amps: 6
+  hard_max_amps: 16
+  default_voltage_v: 230
+  min_voltage_v: 200
+  max_voltage_v: 255
+  charger_status_entity: sensor.ev_charger_status
+  charge_current_entity: number.ev_charger_charge_current
+  stop_button_entity: button.ev_charger_stop
+  grid_voltage_entity: sensor.contador_consumo_channel_1_voltage
+  last_adjusted_entity: input_datetime.ev_charger_last_adjusted
+  last_switched_entity: input_datetime.ev_charger_last_switched
 triggers:
-  - trigger: numeric_state
-    entity_id: sensor.contador_consumo_channel_1_power
-    above: 6000
-    for: "00:00:08"
-  - trigger: numeric_state
-    entity_id: sensor.grid_apparent_power
-    above: 6300
+  - trigger: template
+    value_template: >-
+      {{ states(grid_power_entity) | float(0) > overload_power_w
+         or states(grid_apparent_entity) | float(0) > overload_apparent_va }}
     for: "00:00:08"
   - trigger: time_pattern
     seconds: /15
 conditions:
-  - condition: state
-    entity_id: sensor.ev_charger_status
-    state: charging
-  - condition: or
-    conditions:
-      - condition: numeric_state
-        entity_id: sensor.contador_consumo_channel_1_power
-        above: 6000
-      - condition: numeric_state
-        entity_id: sensor.grid_apparent_power
-        above: 6300
+  - condition: template
+    value_template: "{{ is_state(charger_status_entity, 'charging') }}"
+  - condition: template
+    value_template: >-
+      {{ states(grid_power_entity) | float(0) > overload_power_w
+         or states(grid_apparent_entity) | float(0) > overload_apparent_va }}
 actions:
   - variables:
-      net_now: "{{ states('sensor.contador_consumo_channel_1_power') | float(0) }}"
-      v: "{{ [[states('sensor.contador_consumo_channel_1_voltage') | float(230), 200] | max, 255] | min }}"
-      cur: "{{ states('number.ev_charger_charge_current') | int(6) }}"
-      excess_amps: "{{ [((net_now - 5600) / v) | round(0, 'ceil') | int, 1] | max }}"
+      net_now: "{{ states(grid_power_entity) | float(0) }}"
+      v: "{{ [[states(grid_voltage_entity) | float(default_voltage_v), min_voltage_v] | max, max_voltage_v] | min }}"
+      cur: "{{ states(charge_current_entity) | int(min_amps) }}"
+      excess_amps: "{{ [((net_now - target_after_shed_w) / v) | round(0, 'ceil') | int, 1] | max }}"
       new_amps: "{{ cur - excess_amps }}"
   - choose:
       - conditions:
           - condition: template
-            value_template: "{{ new_amps >= 6 }}"
+            value_template: "{{ new_amps >= min_amps }}"
         sequence:
           - action: number.set_value
             target:
-              entity_id: number.ev_charger_charge_current
+              entity_id: "{{ charge_current_entity }}"
             data:
-              value: "{{ [new_amps, 16] | min }}"
+              value: "{{ [new_amps, hard_max_amps] | min }}"
           - action: input_datetime.set_datetime
             target:
-              entity_id: input_datetime.ev_charger_last_adjusted
+              entity_id: "{{ last_adjusted_entity }}"
             data:
               timestamp: "{{ now().timestamp() }}"
     default:
       - action: button.press
         target:
-          entity_id: button.ev_charger_stop
+          entity_id: "{{ stop_button_entity }}"
       - action: input_datetime.set_datetime
         target:
-          entity_id: input_datetime.ev_charger_last_switched
+          entity_id: "{{ last_switched_entity }}"
         data:
           timestamp: "{{ now().timestamp() }}"

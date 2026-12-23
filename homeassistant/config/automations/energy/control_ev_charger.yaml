@@ -2,8 +2,32 @@ id: control_ev_charger
 alias: Control EV charger
 description: >-
   Applies sensor.ev_charger_target_current to the dé EV Charger via tuya_local with anti-cycling cooldowns
-  stored in input_datetime helpers so they survive restarts and Wi-Fi blips. Hard-capped at 16 A.
+  stored in input_datetime helpers so they survive restarts and Wi-Fi blips. Hard-capped at hard_max_amps.
 mode: single
+variables:
+  min_amps: 6
+  hard_max_amps: 16
+  max_start_grid_power_w: 4200
+  max_step_up_grid_power_w: 5800
+  solar_min_off_s: 600
+  overload_min_off_s: 240
+  min_on_s: 900
+  adjust_down_cooldown_s: 60
+  adjust_up_cooldown_s: 120
+  current_settle_delay_s: 2
+  default_voltage_v: 230
+  min_voltage_v: 200
+  max_voltage_v: 255
+  charger_status_entity: sensor.ev_charger_status
+  charge_current_entity: number.ev_charger_charge_current
+  target_current_entity: sensor.ev_charger_target_current
+  charging_mode_entity: input_select.ev_charging_mode
+  charge_button_entity: button.ev_charger_charge
+  stop_button_entity: button.ev_charger_stop
+  grid_power_entity: sensor.contador_consumo_channel_1_power
+  grid_voltage_entity: sensor.contador_consumo_channel_1_voltage
+  last_switched_entity: input_datetime.ev_charger_last_switched
+  last_adjusted_entity: input_datetime.ev_charger_last_adjusted
 triggers:
   - trigger: state
     entity_id: input_select.ev_charging_mode
@@ -22,35 +46,30 @@ triggers:
     minutes: /1
     id: tick
 conditions:
-  - condition: state
-    entity_id: sensor.ev_charger_status
-    state:
-      - plugged_in
-      - charging
-      - waiting
-      - paused
   - condition: template
     value_template: >-
-      {{ has_value('sensor.ev_charger_target_current') and has_value('number.ev_charger_charge_current') }}
+      {{ states(charger_status_entity) in ['plugged_in', 'charging', 'waiting', 'paused']
+         and has_value(target_current_entity)
+         and has_value(charge_current_entity) }}
 actions:
   - variables:
       manual: "{{ trigger.id in ['mode_change', 'max_change'] }}"
-      target: "{{ [states('sensor.ev_charger_target_current') | int(0), 16] | min }}"
-      charging: "{{ is_state('sensor.ev_charger_status', 'charging') }}"
-      cur: "{{ states('number.ev_charger_charge_current') | int(0) }}"
-      mode: "{{ states('input_select.ev_charging_mode') }}"
-      net_now: "{{ states('sensor.contador_consumo_channel_1_power') | float(0) }}"
-      v: "{{ [[states('sensor.contador_consumo_channel_1_voltage') | float(230), 200] | max, 255] | min }}"
-      secs_since_switch: "{{ now().timestamp() - as_timestamp(states('input_datetime.ev_charger_last_switched'), 0) }}"
-      secs_since_adjust: "{{ now().timestamp() - as_timestamp(states('input_datetime.ev_charger_last_adjusted'), 0) }}"
+      target: "{{ [states(target_current_entity) | int(0), hard_max_amps] | min }}"
+      charging: "{{ is_state(charger_status_entity, 'charging') }}"
+      cur: "{{ states(charge_current_entity) | int(0) }}"
+      mode: "{{ states(charging_mode_entity) }}"
+      net_now: "{{ states(grid_power_entity) | float(0) }}"
+      v: "{{ [[states(grid_voltage_entity) | float(default_voltage_v), min_voltage_v] | max, max_voltage_v] | min }}"
+      secs_since_switch: "{{ now().timestamp() - as_timestamp(states(last_switched_entity), 0) }}"
+      secs_since_adjust: "{{ now().timestamp() - as_timestamp(states(last_adjusted_entity), 0) }}"
   - choose:
       - alias: "Start charging"
         conditions:
           - condition: template
             value_template: >-
-              {{ target >= 6 and not charging and net_now < 4200
-                 and (manual or (mode == 'Solar' and secs_since_switch >= 600)
-                      or (mode != 'Solar' and secs_since_switch >= 240)) }}
+              {{ target >= min_amps and not charging and net_now < max_start_grid_power_w
+                 and (manual or (mode == 'Solar' and secs_since_switch >= solar_min_off_s)
+                      or (mode != 'Solar' and secs_since_switch >= overload_min_off_s)) }}
         sequence:
           - if:
               - condition: template
@@ -58,21 +77,22 @@ actions:
             then:
               - action: number.set_value
                 target:
-                  entity_id: number.ev_charger_charge_current
+                  entity_id: "{{ charge_current_entity }}"
                 data:
                   value: "{{ target }}"
-              - delay: "00:00:02"
+              - delay:
+                  seconds: "{{ current_settle_delay_s }}"
           - action: button.press
             target:
-              entity_id: button.ev_charger_charge
+              entity_id: "{{ charge_button_entity }}"
           - action: input_datetime.set_datetime
             target:
-              entity_id: input_datetime.ev_charger_last_switched
+              entity_id: "{{ last_switched_entity }}"
             data:
               timestamp: "{{ now().timestamp() }}"
           - action: input_datetime.set_datetime
             target:
-              entity_id: input_datetime.ev_charger_last_adjusted
+              entity_id: "{{ last_adjusted_entity }}"
             data:
               timestamp: "{{ now().timestamp() }}"
       - alias: "Stop charging"
@@ -80,32 +100,33 @@ actions:
           - condition: template
             value_template: >-
               {{ target == 0 and charging
-                 and (manual or mode == 'Desligado' or secs_since_switch >= 900) }}
+                 and (manual or mode == 'Desligado' or secs_since_switch >= min_on_s) }}
         sequence:
           - action: button.press
             target:
-              entity_id: button.ev_charger_stop
+              entity_id: "{{ stop_button_entity }}"
           - action: input_datetime.set_datetime
             target:
-              entity_id: input_datetime.ev_charger_last_switched
+              entity_id: "{{ last_switched_entity }}"
             data:
               timestamp: "{{ now().timestamp() }}"
       - alias: "Adjust current while charging"
         conditions:
           - condition: template
             value_template: >-
-              {{ target >= 6 and charging and target != cur
-                 and (manual or cur > 16
-                      or (target < cur and secs_since_adjust >= 60)
-                      or (target > cur and secs_since_adjust >= 120 and net_now + (target - cur) * v < 5800)) }}
+              {{ target >= min_amps and charging and target != cur
+                 and (manual or cur > hard_max_amps
+                      or (target < cur and secs_since_adjust >= adjust_down_cooldown_s)
+                      or (target > cur and secs_since_adjust >= adjust_up_cooldown_s
+                          and net_now + (target - cur) * v < max_step_up_grid_power_w)) }}
         sequence:
           - action: number.set_value
             target:
-              entity_id: number.ev_charger_charge_current
+              entity_id: "{{ charge_current_entity }}"
             data:
               value: "{{ target }}"
           - action: input_datetime.set_datetime
             target:
-              entity_id: input_datetime.ev_charger_last_adjusted
+              entity_id: "{{ last_adjusted_entity }}"
             data:
               timestamp: "{{ now().timestamp() }}"
