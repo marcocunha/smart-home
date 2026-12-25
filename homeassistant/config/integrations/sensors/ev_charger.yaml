@@ -23,6 +23,7 @@ template:
         state: >
           {% set idle_min = 100 %} {# DP 101 lower bound for idle/standby #}
           {% set idle_max = 199 %} {# DP 101 upper bound for idle/standby #}
+          {% set stopped_plugged_code = 100 %} {# DP 101 code when stopped while still plugged in #}
           {% set connected_min = 200 %} {# DP 101 lower bound for plugged in / waiting #}
           {% set connected_max = 299 %} {# DP 101 upper bound for plugged in / waiting #}
           {% set charging_min = 300 %} {# DP 101 lower bound for active charging #}
@@ -35,6 +36,8 @@ template:
           {% elif charging_min <= code <= charging_max %}
             charging
           {% elif connected_min <= code <= connected_max %}
+            plugged_in
+          {% elif code == stopped_plugged_code and is_state('sensor.volvo_c40_charging_connection_status', 'connected') %}
             plugged_in
           {% elif idle_min <= code <= idle_max %}
             idle

@@ -4,6 +4,7 @@ description: >-
   Fast load shedding to keep the 6.9 kVA (30 A) single-phase supply from tripping.
   Steps down immediately above overload_power_w or overload_apparent_va; stops if below min_amps.
 mode: single
+max_exceeded: silent
 trigger_variables:
   overload_power_w: 6000  # active power threshold before shedding (6.9 kVA headroom)
   overload_apparent_va: 6300  # apparent power threshold before shedding (low PF guard)
@@ -11,6 +12,7 @@ trigger_variables:
   grid_apparent_entity: sensor.grid_apparent_power  # calculated net apparent power (VA)
 variables:
   target_after_shed_w: 5600  # target active power after shedding a step
+  settle_cooldown_s: 8  # wait after any amp change or stop before shedding again (s)
   min_amps: 6  # EV minimum allowed charging current (A)
   hard_max_amps: 16  # current breaker ceiling (A)
   default_voltage_v: 230  # fallback voltage if sensor unavailable
@@ -37,6 +39,10 @@ conditions:
     value_template: >-
       {{ states(grid_power_entity) | float(0) > overload_power_w
          or states(grid_apparent_entity) | float(0) > overload_apparent_va }}
+  - condition: template
+    value_template: >-
+      {{ now().timestamp() - as_timestamp(states(last_adjusted_entity), 0) >= settle_cooldown_s
+         and now().timestamp() - as_timestamp(states(last_switched_entity), 0) >= settle_cooldown_s }}
 actions:
   - variables:
       net_now: "{{ states(grid_power_entity) | float(0) }}"

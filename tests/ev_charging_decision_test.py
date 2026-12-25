@@ -185,6 +185,9 @@ def real_status(code=101, volvo_conn="connected", volvo_status="idle"):
 
 def test_real_status_dp101_and_volvo_guard():
     assert real_status(code=101, volvo_conn="connected", volvo_status="idle") == "idle"
+    assert real_status(code=100, volvo_conn="connected", volvo_status="idle") == "plugged_in"
+    assert real_status(code=100, volvo_conn="disconnected", volvo_status="idle") == "idle"
+    assert real_status(code=100, volvo_conn="unavailable", volvo_status="unavailable") == "idle"
     assert real_status(code=200, volvo_conn="connected", volvo_status="idle") == "plugged_in"
     assert real_status(code=300, volvo_conn="connected", volvo_status="charging") == "charging"
     assert real_status(code=400, volvo_conn="connected", volvo_status="error") == "fault"
